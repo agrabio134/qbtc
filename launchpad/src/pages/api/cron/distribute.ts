@@ -4,7 +4,7 @@ import { TOKEN_2022_PROGRAM_ID, createTransferCheckedInstruction, getAssociatedT
 import { CpAmm, getTokenProgram, getUnClaimLpFee } from '@meteora-ag/cp-amm-sdk';
 import BN from 'bn.js';
 import { connection } from '@/lib/server';
-import { FEE_WALLET, distributor, finishLaunch, launcher, quoteInfo } from '@/lib/launch';
+import { FEE_WALLET, claimTeamFees, distributor, finishLaunch, launcher, quoteInfo } from '@/lib/launch';
 import { stockAddresses } from '@/lib/vanity';
 import { deriveCustomizablePoolAddress } from '@meteora-ag/cp-amm-sdk';
 
@@ -39,6 +39,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   } catch (e) {
     report.push({ sweep: String((e as Error)?.message || e) });
   }
+  // Team fees go to the fee wallet every day even if nobody presses Claim all.
+  report.push({ teamFees: await claimTeamFees(c).catch((e) => ({ error: String(e?.message || e) })) });
   const d = distributor();
   if (!d) return res.status(200).json({ report, skipped: 'No distributor wallet set' });
   for (const p of await amm.getPositionsByUser(d.publicKey)) {

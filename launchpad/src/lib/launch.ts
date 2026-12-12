@@ -8,7 +8,7 @@ import {
 import BN from 'bn.js';
 import {
   ActivationType, BaseFeeMode, CollectFeeMode, CpAmm, MAX_SQRT_PRICE, SPLIT_POSITION_DENOMINATOR,
-  deriveCustomizablePoolAddress, derivePositionAddress, derivePositionNftAccount, getBaseFeeParams, getNextSqrtPriceFromInput, getSqrtPriceFromPrice,
+  deriveCustomizablePoolAddress, derivePositionAddress, derivePositionNftAccount, getBaseFeeParams, getTokenProgram, getUnClaimLpFee, getNextSqrtPriceFromInput, getSqrtPriceFromPrice,
 } from '@meteora-ag/cp-amm-sdk';
 import { createMetadataIx, readMetaplex } from './metaplex';
 import { viaGateway } from './storage';
@@ -19,7 +19,7 @@ export const SUPPLY = new BN('1000000000').mul(new BN(10).pow(new BN(DECIMALS)))
 export const LAUNCH_MCAP_USD = 5000; // every token opens at about a $5k market cap
 /** SOL the creator sends with the launch to cover the pool's rent and the network fees the launcher pays for them. */
 export const LAUNCH_COST_SOL = 0.04;
-export const FEE_WALLET = new PublicKey(process.env.FEE_WALLET || 'iDZNUxAXmm96YCe23CcgdggyFsRfYzQ8ncm74ANkpsT'); // server only
+export const FEE_WALLET = new PublicKey(process.env.FEE_WALLET || 'C1rdVXhfUe3RDNxMFrGYSHN6MpkhjTLhVaBk3ZpMJWnT'); // server only
 
 const fromHex = (s?: string) => (s ? Keypair.fromSecretKey(Uint8Array.from(Buffer.from(s, 'hex'))) : null);
 /** Holds the creator's half for tokens that chose holder rewards, and pays it out daily. */
@@ -72,7 +72,7 @@ export async function buildLaunchTx(c: Connection, mint: Keypair, creator: Publi
   const lamports = await c.getMinimumBalanceForRentExemption(MINT_SIZE);
   const ata = getAssociatedTokenAddressSync(mint.publicKey, L, true, P);
   const tx = new Transaction().add(
-    ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 50_000 }),
+    ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 200_000 }),
     SystemProgram.createAccount({ fromPubkey: creator, newAccountPubkey: mint.publicKey, space: MINT_SIZE, lamports, programId: P }),
     createInitializeMint2Instruction(mint.publicKey, DECIMALS, creator, null, P),
     createMetadataIx({ mint: mint.publicKey, authority: creator, payer: creator, ...meta }),
@@ -108,7 +108,7 @@ export async function launchInfo(c: Connection, mint: PublicKey): Promise<Launch
 }
 
 const send = (c: Connection, tx: Transaction, signers: Keypair[]) =>
-  sendAndConfirmTransaction(c, tx.add(ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 50_000 })), signers, { commitment: 'confirmed' });
+  sendAndConfirmTransaction(c, tx.add(ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 200_000 })), signers, { commitment: 'confirmed' });
 
 /**
  * Everything after the creator's transaction, done by the launcher. Safe to run again: each step checks the chain first.
@@ -165,22 +165,21 @@ export async function finishLaunch(c: Connection, mint: PublicKey) {
   };
   const creatorSide = info.feeMode === 'holders' ? distributor()?.publicKey : info.creator;
   if (!creatorSide) throw new Error('Holder rewards aren’t switched on yet');
+  // Split once: the original position goes to the creator (or the holder-rewards wallet) in the same transaction,
+  // and the new half stays with the launcher as the team's share, so the team's fees can be claimed in one click.
   for (const p of mine) {
-    const unsplit = p.positionState.permanentLockedLiquidity.eq(poolState.liquidity);
-    if (unsplit) {
-      const second = Keypair.generate();
-      const create = await amm.createPosition({ owner: L.publicKey, payer: L.publicKey, pool, positionNft: second.publicKey });
-      const split = await amm.splitPosition2({
-        firstPositionOwner: L.publicKey, secondPositionOwner: L.publicKey, pool,
-        firstPosition: p.position, firstPositionNftAccount: p.positionNftAccount,
-        secondPosition: derivePositionAddress(second.publicKey), secondPositionNftAccount: derivePositionNftAccount(second.publicKey),
-        numerator: SPLIT_POSITION_DENOMINATOR / 2,
-      });
-      tx.add(...create.instructions, ...split.instructions);
-      give(second.publicKey, FEE_WALLET);
-      extra.push(second);
-    }
+    if (!p.positionState.permanentLockedLiquidity.eq(poolState.liquidity)) continue; // already split: that's the team half
+    const second = Keypair.generate();
+    const create = await amm.createPosition({ owner: L.publicKey, payer: L.publicKey, pool, positionNft: second.publicKey });
+    const split = await amm.splitPosition2({
+      firstPositionOwner: L.publicKey, secondPositionOwner: L.publicKey, pool,
+      firstPosition: p.position, firstPositionNftAccount: p.positionNftAccount,
+      secondPosition: derivePositionAddress(second.publicKey), secondPositionNftAccount: derivePositionNftAccount(second.publicKey),
+      numerator: SPLIT_POSITION_DENOMINATOR / 2,
+    });
+    tx.add(...create.instructions, ...split.instructions);
     give(p.positionState.nftMint, creatorSide);
+    extra.push(second);
   }
 
   // The creator's bought tokens (everything the pool didn't take).
@@ -194,4 +193,42 @@ export async function finishLaunch(c: Connection, mint: PublicKey) {
   }
   if (tx.instructions.length) await send(c, tx, [L, ...extra]);
   return { pool: pool.toBase58(), creatorTokens: left.toString() };
+}
+
+/** Team fees: every half the launcher holds, with what each has earned so far in QBTC. */
+export async function teamPositions(c: Connection) {
+  const amm = new CpAmm(c);
+  const L = launcher().publicKey;
+  const q = await quoteInfo(c);
+  const list = await amm.getPositionsByUser(L);
+  return Promise.all(list.map(async (p) => {
+    const pool = await amm.fetchPoolState(p.positionState.pool);
+    const fee = getUnClaimLpFee(pool, p.positionState).feeTokenB;
+    return { ...p, pool, owed: fee, qbtc: Number(fee.toString()) / 10 ** q.decimals };
+  }));
+}
+
+/** Claim every team position's QBTC fees straight into the team's fee wallet. No wallet approval needed. */
+export async function claimTeamFees(c: Connection) {
+  const amm = new CpAmm(c);
+  const L = launcher();
+  let claimed = 0, count = 0;
+  const errors: string[] = [];
+  for (const p of await teamPositions(c)) {
+    if (p.owed.lten(0)) continue;
+    try {
+      const tx = await amm.claimPositionFee2({
+        owner: L.publicKey, feePayer: L.publicKey, receiver: FEE_WALLET,
+        position: p.position, pool: p.positionState.pool, positionNftAccount: p.positionNftAccount,
+        tokenAMint: p.pool.tokenAMint, tokenBMint: p.pool.tokenBMint, tokenAVault: p.pool.tokenAVault, tokenBVault: p.pool.tokenBVault,
+        tokenAProgram: getTokenProgram(p.pool.tokenAFlag), tokenBProgram: getTokenProgram(p.pool.tokenBFlag),
+      });
+      await send(c, tx, [L]);
+      claimed += p.qbtc;
+      count++;
+    } catch (e) {
+      errors.push(e instanceof Error ? e.message || e.name : String(e));
+    }
+  }
+  return { claimed, count, errors };
 }

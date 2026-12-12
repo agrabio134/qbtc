@@ -134,7 +134,19 @@ export default function CreatePool() {
               <button className={cn(buttonVariants({ variant: 'outline' }), 'rounded-md')} onClick={() => navigator.clipboard?.writeText(result.mint).then(() => toast.success('Copied'))}>Copy address</button>
               <a href={solscan('token', result.mint)} target="_blank" rel="noopener" className={cn(buttonVariants({ variant: 'ghost' }), 'rounded-md')}>View on Solscan</a>
             </div>
-            <p className="mt-4 text-sm text-neutral-400">It can take a minute to appear in the token list.</p>
+            <p className="mt-5 text-sm text-neutral-300">See it everywhere</p>
+            <div className="mt-2 flex flex-wrap gap-2 text-sm">
+              {[
+                ['DexScreener', `https://dexscreener.com/solana/${result.mint}`],
+                ['Jupiter', `https://jup.ag/tokens/${result.mint}`],
+                ['GMGN', `https://gmgn.ai/sol/token/${result.mint}`],
+                ['Axiom', `https://axiom.trade/t/${result.mint}`],
+                ['pump.fun', `https://pump.fun/coin/${result.mint}`],
+              ].map(([n, u]) => (
+                <a key={n} href={u} target="_blank" rel="noopener" className="rounded-md border border-neutral-750 px-3 py-1.5 hover:border-primary">{n}</a>
+              ))}
+            </div>
+            <p className="mt-3 text-xs text-neutral-500">DexScreener and Jupiter usually show it within a minute. pump.fun lists outside tokens on its own schedule, typically about 5 minutes.</p>
           </div>
         ) : (
           <form onSubmit={launch} className="mt-8 grid min-w-0 gap-8 [&>*]:min-w-0 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">

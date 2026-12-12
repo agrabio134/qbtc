@@ -1,43 +1,41 @@
 import Head from 'next/head';
-import { useEffect, useMemo, useState } from 'react';
-import { useUnifiedWalletContext, useWallet } from '@jup-ag/wallet-adapter';
+import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import Page from '@/components/ui/Page/Page';
 import { Button } from '@/components/ui/button';
-import { post, signAndSend } from '@/lib/send';
+import { post } from '@/lib/send';
 
 const fmt = (n: number, d = 0) => (Number.isFinite(n) ? n.toLocaleString('en-US', { maximumFractionDigits: d }) : '–');
-type Status = { network: string; stock: number; stockUnlocked: boolean; storage: boolean };
-type Fees = { positions: { position: string; pool: string; mint: string; qbtc: number }[]; unclaimed: number; canClaim: boolean };
+type Status = { network: string; stock: number; stockUnlocked: boolean; storage: boolean; launcher: string | null };
+type Fees = { positions: { position: string; pool: string; mint: string; qbtc: number }[]; unclaimed: number };
 
 export default function Admin() {
-  const { publicKey, signTransaction } = useWallet();
-  const { setShowModal } = useUnifiedWalletContext();
-  const wallet = useMemo(() => publicKey?.toBase58(), [publicKey]);
   const [status, setStatus] = useState<Status | null>(null);
   const [fees, setFees] = useState<Fees | null>(null);
   const [feesErr, setFeesErr] = useState('');
-  const [busy, setBusy] = useState('');
+  const [busy, setBusy] = useState(false);
 
-  useEffect(() => { fetch('/api/status').then((r) => r.json()).then(setStatus).catch(() => {}); }, []);
+  const loadFees = () =>
+    fetch('/api/admin/fees').then((r) => r.json()).then((j) => (j.error ? setFeesErr(j.error) : setFees(j))).catch(() => setFeesErr('Couldn’t reach the server'));
   useEffect(() => {
-    fetch(`/api/admin/fees${wallet ? `?wallet=${wallet}` : ''}`).then((r) => r.json()).then((j) => (j.error ? setFeesErr(j.error) : setFees(j))).catch(() => setFeesErr('Couldn’t reach the server'));
-  }, [wallet]);
+    fetch('/api/status').then((r) => r.json()).then(setStatus).catch(() => {});
+    loadFees();
+  }, []);
 
-  async function run(label: string, fn: () => Promise<void>) {
-    if (!wallet || !signTransaction) { setShowModal(true); return; }
-    setBusy(label);
-    try { await fn(); } catch (e) {
-      const m = e instanceof Error ? e.message : 'Failed';
-      toast.error(/rejected|denied/i.test(m) ? 'Cancelled in your wallet.' : m);
-    } finally { setBusy(''); }
+  async function claimAll() {
+    setBusy(true);
+    try {
+      const r = await post<{ claimed: number; count: number; errors: string[] }>('/api/admin/claim-all', {});
+      if (r.count) toast.success(`Claimed ${fmt(r.claimed, 2)} QBTC from ${r.count} pool${r.count === 1 ? '' : 's'}, sent to the fee wallet`);
+      else toast.message('Nothing to claim right now');
+      if (r.errors.length) toast.error(`${r.errors.length} pool${r.errors.length === 1 ? '' : 's'} couldn’t be claimed. Try again in a minute.`);
+      await loadFees();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Claim failed');
+    } finally {
+      setBusy(false);
+    }
   }
-  const claim = (position: string) => run('claim' + position, async () => {
-    const r = await post('/api/admin/claim-tx', { wallet, position });
-    await signAndSend(r.tx, signTransaction!);
-    toast.success('Fees claimed');
-    setFees((f) => f && { ...f, positions: f.positions.map((p) => (p.position === position ? { ...p, qbtc: 0 } : p)) });
-  });
 
   const Row = ({ k, val, ok }: { k: string; val: string; ok: boolean }) => (
     <div className="flex items-center justify-between gap-4 border-t border-neutral-850 py-2.5 text-sm">
@@ -45,14 +43,14 @@ export default function Admin() {
       <span className={`min-w-0 truncate ${ok ? 'text-emerald' : 'text-amber'}`}>{val}</span>
     </div>
   );
-  const claimable = fees?.positions.filter((p) => p.qbtc > 0) || [];
+  const earning = fees?.positions.filter((p) => p.qbtc > 0) || [];
 
   return (
     <Page>
       <Head><title>Settings · QBTC Launch</title><meta name="robots" content="noindex" /></Head>
       <main className="mx-auto w-full max-w-3xl px-2 py-6 md:py-10">
         <h1 className="font-display text-3xl md:text-4xl">Launchpad settings</h1>
-        <p className="mt-2 text-neutral-400">For the QBTC team. Nothing to set up: launches work on their own. Claiming is a transaction you approve in the fee wallet.</p>
+        <p className="mt-2 text-neutral-400">For the QBTC team. Nothing to set up: launches work on their own, and team fees go to the fee wallet.</p>
 
         <section className="mt-8 rounded-lg border border-neutral-850 bg-neutral-950 p-5 md:p-7">
           <h2 className="text-lg font-semibold">Status</h2>
@@ -61,26 +59,30 @@ export default function Admin() {
               <Row k="Network" val={status.network === 'mainnet' ? 'Solana mainnet' : 'Test network'} ok={status.network === 'mainnet'} />
               <Row k="QBTC addresses in stock" val={String(status.stock)} ok={status.stock > 0 && status.stockUnlocked} />
               <Row k="Image upload" val={status.storage ? 'Ready' : 'Storage not connected'} ok={status.storage} />
+              <Row k="Launcher" val={status.launcher ? 'Ready' : 'Not set up'} ok={!!status.launcher} />
             </div>
           ) : <p className="mt-3 text-sm text-neutral-400">Loading…</p>}
         </section>
 
         <section className="mt-6 rounded-lg border border-neutral-850 bg-neutral-950 p-5 md:p-7">
           <div className="flex flex-wrap items-baseline justify-between gap-3">
-            <h2 className="text-lg font-semibold">Team fees to claim</h2>
-            {fees && <span className="font-plex text-primary">{fmt(fees.unclaimed, 2)} QBTC</span>}
+            <h2 className="text-lg font-semibold">Team fees</h2>
+            {fees && <span className="font-plex text-2xl text-primary">{fmt(fees.unclaimed, 2)} QBTC</span>}
           </div>
-          <p className="mt-1 text-sm text-neutral-400">The team’s locked half of every pool launched here.</p>
-          {!fees ? <p className={`mt-3 break-words text-sm [overflow-wrap:anywhere] ${feesErr ? 'text-rose' : 'text-neutral-400'}`}>{feesErr || 'Loading…'}</p> : claimable.length === 0 ? <p className="mt-3 text-sm text-neutral-400">Nothing to claim yet.</p> : (
-            <div className="mt-3">
-              {claimable.map((p) => (
+          <p className="mt-1 text-sm text-neutral-400">The team’s locked half of every pool. One click claims them all and sends the QBTC to the fee wallet. It also runs on its own once a day.</p>
+          <Button size="lg" className="mt-4 w-full rounded-md sm:w-auto" disabled={busy || !fees || fees.unclaimed <= 0} onClick={claimAll}>
+            {busy ? 'Claiming…' : 'Claim all'}
+          </Button>
+          {!fees ? (
+            <p className={`mt-3 break-words text-sm [overflow-wrap:anywhere] ${feesErr ? 'text-rose' : 'text-neutral-400'}`}>{feesErr || 'Loading…'}</p>
+          ) : earning.length > 0 && (
+            <div className="mt-5">
+              {earning.map((p) => (
                 <div key={p.position} className="flex items-center justify-between gap-3 border-t border-neutral-850 py-2.5">
                   <a className="font-plex min-w-0 truncate text-sm underline" href={`/token/${p.mint}`}>{p.mint}</a>
                   <span className="font-plex whitespace-nowrap text-sm">{fmt(p.qbtc, 2)} QBTC</span>
-                  <Button size="sm" className="rounded-md" disabled={!!busy || !fees.canClaim} onClick={() => claim(p.position)}>Claim</Button>
                 </div>
               ))}
-              {!fees.canClaim && <p className="mt-2 text-xs text-neutral-500">Connect the team’s fee wallet to claim.</p>}
             </div>
           )}
         </section>
