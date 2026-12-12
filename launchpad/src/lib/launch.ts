@@ -264,3 +264,44 @@ export async function claimTeamFees(c: Connection, minUsd = 0) {
   }
   return { claimed, count, errors };
 }
+
+/** Fee positions a wallet holds itself (for example the old fee wallet's halves of earlier launches). */
+export async function walletPositions(c: Connection, owner: PublicKey) {
+  const amm = new CpAmm(c);
+  const q = await quoteInfo(c);
+  const list = await amm.getPositionsByUser(owner);
+  return Promise.all(list.map(async (p) => {
+    const pool = await amm.fetchPoolState(p.positionState.pool);
+    const fee = getUnClaimLpFee(pool, p.positionState).feeTokenB;
+    return { ...p, pool, owed: fee, qbtc: Number(fee.toString()) / 10 ** q.decimals };
+  }));
+}
+
+/** One transaction (for the owner to sign) claiming as many of their positions' QBTC fees as fit. */
+export async function buildOwnerClaimTx(c: Connection, owner: PublicKey) {
+  const amm = new CpAmm(c);
+  const todo = (await walletPositions(c, owner)).filter((p) => p.owed.gtn(0)).sort((a, b) => b.qbtc - a.qbtc);
+  const { blockhash } = await c.getLatestBlockhash();
+  let tx = new Transaction().add(...budget(400_000));
+  let included = 0, qbtc = 0;
+  for (const p of todo) {
+    const claim = await amm.claimPositionFee2({
+      owner, feePayer: owner, receiver: owner,
+      position: p.position, pool: p.positionState.pool, positionNftAccount: p.positionNftAccount,
+      tokenAMint: p.pool.tokenAMint, tokenBMint: p.pool.tokenBMint, tokenAVault: p.pool.tokenAVault, tokenBVault: p.pool.tokenBVault,
+      tokenAProgram: getTokenProgram(p.pool.tokenAFlag), tokenBProgram: getTokenProgram(p.pool.tokenBFlag),
+    });
+    const next = new Transaction().add(...tx.instructions, ...claim.instructions);
+    next.feePayer = owner;
+    next.recentBlockhash = blockhash;
+    try {
+      if (next.serialize({ requireAllSignatures: false, verifySignatures: false }).length > 1232) break;
+    } catch { break; }
+    tx = next;
+    included++;
+    qbtc += p.qbtc;
+  }
+  tx.feePayer = owner;
+  tx.recentBlockhash = blockhash;
+  return { tx, included, qbtc, remaining: todo.length - included };
+}

@@ -1,6 +1,7 @@
 import { useTokenAddress } from '@/hooks/queries';
 import { TokenDescription } from './TokenDescription';
 import { LockedPanel } from '../LockedPanel';
+import { QBTC_MINT } from '@/lib/qbtc';
 
 import { TokenMetrics } from './TokenMetrics';
 import { Checklist } from './TokenChecklist';
@@ -11,7 +12,7 @@ export const TokenDetails: React.FC = () => {
   return (
     <div className="overflow-y-auto flex flex-col gap-y-4">
       <TokenMetrics key={`token-metrics-${tokenId}`} />
-      <LockedPanel className="mx-2.5" />
+      {tokenId !== QBTC_MINT && <LockedPanel className="mx-2.5" />}
       {tokenId && (
         <div className="mx-2.5 flex flex-wrap gap-2 text-xs">
           {[

@@ -33,23 +33,23 @@ input{width:100%;min-height:50px;padding:10px 14px;border:1px solid #58705f;bord
 .nav .l{font-size:16px;text-decoration:none;padding:10px 0}
 .nav .l:hover{text-decoration:underline}
 .nav .btn{min-height:44px}
-@media(max-width:760px){.nav .l{display:none}}
+@media(max-width:760px){.nav .l{display:none}.nav .lab{display:none}}
 .hero{position:relative;z-index:2;height:calc(100svh - 64px);min-height:560px;display:flex;flex-direction:column;justify-content:flex-end;padding:0 max(2.5vw,18px) 30px;pointer-events:none;background:linear-gradient(transparent 62%,rgba(0,0,0,.8) 88%)}
 .hero>*{pointer-events:auto}
 .hero h1{font-size:clamp(39px,9.5vw,178px);line-height:1;letter-spacing:-.055em;white-space:nowrap;text-shadow:0 0 40px #000}
 .hb{display:flex;align-items:end;justify-content:space-between;gap:20px 48px;margin-top:22px}
 .hb p{font-size:clamp(18px,1.6vw,22px);line-height:1.4;max-width:33em}
 .hb div{display:flex;gap:12px;flex:none}
-@media(max-width:760px){.hero h1{white-space:normal;font-size:clamp(39px,12.4vw,80px)}.hb{flex-direction:column;align-items:stretch}.hb div .btn{flex:1;padding:8px 10px}}
+@media(max-width:760px){.hero h1{white-space:normal;font-size:clamp(39px,12.4vw,80px)}.hb{flex-direction:column;align-items:stretch}.hb div{flex-wrap:wrap}.hb div .btn{flex:1 1 40%;padding:8px 10px}.hb div .btn:first-child{flex-basis:100%}}
 </style>
 <canvas id="gl" role="img" aria-label="A three-dimensional pixel Bitcoin coin that breaks apart and reassembles as you scroll"></canvas>
 <header class="nav"><a class="m" href="#top">QBTC</a>
-<a class="l" href="#story">Story</a><a class="l" href="#box">Open the box</a><a class="l" href="#proof">The facts</a><a class="l" href="#token">Contract</a><a class="btn" href="https://qbtc-lab.vercel.app" style="min-height:40px;padding:6px 14px;font-size:15px">QBTC Lab</a></header>
+<a class="l" href="#story">Story</a><a class="l" href="#box">Open the box</a><a class="l" href="#proof">The facts</a><a class="l" href="#token">Contract</a><a class="btn alt lab" href="https://qbtc-lab.vercel.app" style="min-height:40px;padding:6px 14px;font-size:15px">QBTC Lab</a><a class="btn" href="https://qbtcpad.xyz/" style="min-height:40px;padding:6px 14px;font-size:15px">Launchpad</a></header>
 <main>
 <section class="hero" id="top" data-k="0">
 <h1>Quantum Bitcoin</h1>
 <div class="hb"><p>The day the oldest coins moved, Bitcoin had two endings. They have the same name.</p>
-<div><a class="btn" href="https://pump.fun/coin/GuLhPtVevAzZqAMAGGU8JpeeykNBFBnGc1Cd4ejaETCH" target="_blank" rel="noopener">Open on pump.fun</a><button class="btn alt" data-copy>Copy address</button></div></div>
+<div><a class="btn" href="https://qbtcpad.xyz/">Launch a token</a><a class="btn alt" href="https://pump.fun/coin/GuLhPtVevAzZqAMAGGU8JpeeykNBFBnGc1Cd4ejaETCH" target="_blank" rel="noopener">Open on pump.fun</a><button class="btn alt" data-copy>Copy address</button></div></div>
 </section>
 <style>
 .ch{position:relative;z-index:2;min-height:135vh;display:flex;align-items:center;padding:0 max(6vw,18px);pointer-events:none}

@@ -3,13 +3,13 @@ import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import Page from '@/components/ui/Page/Page';
 import { Button } from '@/components/ui/button';
-import { post } from '@/lib/send';
+import { post, signAndSend } from '@/lib/send';
 import { useUnifiedWalletContext, useWallet } from '@jup-ag/wallet-adapter';
 import bs58 from 'bs58';
 
 const fmt = (n: number, d = 0) => (Number.isFinite(n) ? n.toLocaleString('en-US', { maximumFractionDigits: d }) : '–');
 type Status = { network: string; stock: number; stockUnlocked: boolean; storage: boolean; launcher: string | null };
-type Fees = { positions: { position: string; pool: string; mint: string; qbtc: number }[]; unclaimed: number };
+type Fees = { positions: { position: string; pool: string; mint: string; qbtc: number }[]; unclaimed: number; own: { position: string; mint: string; qbtc: number }[]; ownUnclaimed: number };
 
 const signInMessage = (ts: number) => `Sign in to QBTC Launch settings.\nThis is not a transaction and costs nothing.\n${ts}`;
 
@@ -55,6 +55,8 @@ export default function Admin() {
 }
 
 function AdminPanel() {
+  const { signTransaction } = useWallet();
+  const [mineBusy, setMineBusy] = useState(false);
   const [status, setStatus] = useState<Status | null>(null);
   const [fees, setFees] = useState<Fees | null>(null);
   const [feesErr, setFeesErr] = useState('');
@@ -79,6 +81,22 @@ function AdminPanel() {
       toast.error(e instanceof Error ? e.message : 'Claim failed');
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function claimMine() {
+    if (!signTransaction) return;
+    setMineBusy(true);
+    try {
+      const r = await post<{ tx: string; qbtc: number; remaining: number }>('/api/admin/claim-mine', {});
+      await signAndSend(r.tx, signTransaction);
+      toast.success(`Claimed ${fmt(r.qbtc, 2)} QBTC to this wallet${r.remaining ? `. ${r.remaining} more to go, press again.` : ''}`);
+      await loadFees();
+    } catch (e) {
+      const m = e instanceof Error ? e.message : 'Claim failed';
+      toast.error(/rejected|denied/i.test(m) ? 'Cancelled in your wallet.' : m);
+    } finally {
+      setMineBusy(false);
     }
   }
 
@@ -130,6 +148,26 @@ function AdminPanel() {
             </div>
           )}
         </section>
+        {fees && fees.own.length > 0 && (
+          <section className="mt-6 rounded-lg border border-neutral-850 bg-neutral-950 p-5 md:p-7">
+            <div className="flex flex-wrap items-baseline justify-between gap-3">
+              <h2 className="text-lg font-semibold">In this wallet</h2>
+              <span className="font-plex text-2xl text-primary">{fmt(fees.ownUnclaimed, 2)} QBTC</span>
+            </div>
+            <p className="mt-1 text-sm text-neutral-400">Fee positions held directly by the wallet you signed in with, from earlier launches. Claiming is one transaction you approve.</p>
+            <Button size="lg" className="mt-4 w-full rounded-md sm:w-auto" disabled={mineBusy || fees.ownUnclaimed <= 0} onClick={claimMine}>
+              {mineBusy ? 'Check your wallet…' : 'Claim to this wallet'}
+            </Button>
+            <div className="mt-5">
+              {fees.own.filter((p) => p.qbtc > 0).map((p) => (
+                <div key={p.position} className="flex items-center justify-between gap-3 border-t border-neutral-850 py-2.5">
+                  <a className="font-plex min-w-0 truncate text-sm underline" href={`/token/${p.mint}`}>{p.mint}</a>
+                  <span className="font-plex whitespace-nowrap text-sm">{fmt(p.qbtc, 2)} QBTC</span>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
       </main>
     </Page>
   );
