@@ -22,30 +22,3 @@ export async function post<T = any>(url: string, body: unknown): Promise<T> {
   return j;
 }
 
-/** One wallet prompt for several transactions, then send them in order, each confirmed before the next. */
-export async function signAllAndSend(
-  txsB64: string[],
-  signAll: (t: Transaction[]) => Promise<Transaction[]>,
-  extra: Keypair[][],
-  onSent?: (i: number, sig: string) => void,
-) {
-  const txs = txsB64.map((b, i) => {
-    const t = Transaction.from(Buffer.from(b, 'base64'));
-    if (extra[i]?.length) t.partialSign(...extra[i]);
-    return t;
-  });
-  const signed = await signAll(txs);
-  const sigs: string[] = [];
-  for (let i = 0; i < signed.length; i++) {
-    const r = await fetch('/api/send-transaction', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ signedTransaction: signed[i].serialize().toString('base64') }),
-    });
-    const j = await r.json();
-    if (!r.ok) throw Object.assign(new Error(j.error || 'Sending failed'), { step: i });
-    sigs.push(j.signature);
-    onSent?.(i, j.signature);
-  }
-  return sigs;
-}

@@ -4,7 +4,9 @@ import { TOKEN_2022_PROGRAM_ID, createTransferCheckedInstruction, getAssociatedT
 import { CpAmm, getTokenProgram, getUnClaimLpFee } from '@meteora-ag/cp-amm-sdk';
 import BN from 'bn.js';
 import { connection } from '@/lib/server';
-import { FEE_WALLET, distributor, quoteInfo } from '@/lib/launch';
+import { FEE_WALLET, distributor, finishLaunch, launcher, quoteInfo } from '@/lib/launch';
+import { stockAddresses } from '@/lib/vanity';
+import { deriveCustomizablePoolAddress } from '@meteora-ag/cp-amm-sdk';
 
 export const config = { maxDuration: 300 };
 const TOP_HOLDERS = 100; // paid per token per day
@@ -17,10 +19,28 @@ const PER_TX = 12;
  */
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (process.env.CRON_SECRET && req.headers.authorization !== `Bearer ${process.env.CRON_SECRET}`) return res.status(401).end();
-  const d = distributor();
-  if (!d) return res.status(200).json({ skipped: 'No distributor wallet set' });
   const c = connection(), amm = new CpAmm(c), q = await quoteInfo(c);
   const report: any[] = [];
+  // Safety net: finish any launch whose pool or fee split didn't complete (for example, the creator closed the tab).
+  try {
+    const L = launcher().publicKey;
+    const held = new Set((await amm.getPositionsByUser(L)).map((p) => p.positionState.pool.toBase58()));
+    const all = stockAddresses().map((a) => new PublicKey(a));
+    for (let i = 0; i < all.length; i += 100) {
+      const infos = await c.getMultipleAccountsInfo(all.slice(i, i + 100));
+      for (const [n, inf] of infos.entries()) {
+        if (!inf) continue;
+        const mint = all[i + n], pool = deriveCustomizablePoolAddress(mint, q.mint);
+        if (held.has(pool.toBase58()) || !(await c.getAccountInfo(pool))) {
+          report.push({ finish: mint.toBase58(), ...(await finishLaunch(c, mint).catch((e) => ({ error: String(e?.message || e) }))) });
+        }
+      }
+    }
+  } catch (e) {
+    report.push({ sweep: String((e as Error)?.message || e) });
+  }
+  const d = distributor();
+  if (!d) return res.status(200).json({ report, skipped: 'No distributor wallet set' });
   for (const p of await amm.getPositionsByUser(d.publicKey)) {
     try {
       const pool = await amm.fetchPoolState(p.positionState.pool);
