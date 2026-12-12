@@ -1,4 +1,5 @@
 import { getMint } from '@solana/spl-token';
+import type { Mint } from '@solana/spl-token';
 import { Connection, PublicKey } from '@solana/web3.js';
 import { buildSettings } from './curve';
 import { QUOTE_MINT } from './qbtc';
@@ -19,10 +20,17 @@ async function qbtcPrice(mint: string): Promise<number> {
   return p;
 }
 
+/** Reads a mint whether it uses the classic token program or Token-2022 (newer pump.fun coins do). */
+export async function readMint(c: Connection, mint: PublicKey): Promise<Mint> {
+  const acc = await c.getAccountInfo(mint);
+  if (!acc) throw new Error(`Token ${mint.toBase58()} wasn’t found on this network`);
+  return getMint(c, mint, 'confirmed', acc.owner);
+}
+
 /** Works out every launchpad number from QBTC's live price and supply. */
 export async function autoPlan(c: Connection) {
   const mint = new PublicKey(QUOTE_MINT);
-  const [price, info] = await Promise.all([qbtcPrice(QUOTE_MINT), getMint(c, mint)]);
+  const [price, info] = await Promise.all([qbtcPrice(QUOTE_MINT), readMint(c, mint)]);
   const decimals = info.decimals, supply = Number(info.supply) / 10 ** decimals;
   let gradUsd = 40000;
   const build = (g: number) => buildSettings({ quoteUsd: price, startUsd: g / 10, gradUsd: g, feeBps: FEE_BPS, creatorPct: CREATOR_PCT, quoteDecimals: decimals });

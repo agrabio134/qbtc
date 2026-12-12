@@ -15,7 +15,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     if (r.value.err) throw new Error('The network rejected the transaction: ' + JSON.stringify(r.value.err));
     res.status(200).json({ success: true, signature });
   } catch (e) {
-    const msg = e instanceof Error ? e.message : 'Unknown error';
+    const msg = e instanceof Error ? e.message || e.name : 'Unknown error';
     res.status(400).json({ error: /insufficient|0x1\b/i.test(msg) ? 'Your wallet doesn’t have enough SOL to pay the network fee.' : msg });
   }
 }

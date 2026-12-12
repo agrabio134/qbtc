@@ -13,6 +13,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     await finishTx(c, tx, wallet);
     res.status(200).json({ tx: b64(tx) });
   } catch (e) {
-    res.status(400).json({ error: e instanceof Error ? e.message : 'Couldn’t build the claim' });
+    res.status(400).json({ error: e instanceof Error ? e.message || e.name : 'Couldn’t build the claim' });
   }
 }

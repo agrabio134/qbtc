@@ -1,5 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { getMint } from '@solana/spl-token';
+import { readMint } from '@/lib/plan';
 import { connection, dbc, pk, POOL_CONFIG_KEY } from '@/lib/server';
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
@@ -9,7 +9,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const client = dbc(c);
     const cfg = await client.state.getPoolConfig(cfgKey);
     if (!cfg) throw new Error('No launchpad settings found at that address');
-    const dec = (await getMint(c, cfg.quoteMint)).decimals;
+    const dec = (await readMint(c, cfg.quoteMint)).decimals;
     const rows = await client.state.getPoolsFeesByConfig(cfgKey);
     const pools = rows
       .map((r) => ({ pool: r.poolAddress.toBase58(), quote: Number(r.partnerQuoteFee.toString()) / 10 ** dec, total: Number(r.totalTradingQuoteFee.toString()) / 10 ** dec }))
@@ -18,6 +18,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const canClaim = !!req.query.wallet && cfg.feeClaimer.toBase58() === String(req.query.wallet);
     res.status(200).json({ pools, unclaimed: pools.reduce((s, p) => s + p.quote, 0), canClaim });
   } catch (e) {
-    res.status(400).json({ error: e instanceof Error ? e.message : 'Couldn’t read fees' });
+    res.status(400).json({ error: e instanceof Error ? e.message || e.name : 'Couldn’t read fees' });
   }
 }

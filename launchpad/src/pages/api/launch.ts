@@ -57,6 +57,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     tx.partialSign(mint); // the QBTC address signs here, so its key never leaves the server
     res.status(200).json({ tx: b64(tx), mint: id });
   } catch (e) {
-    res.status(400).json({ error: e instanceof Error ? e.message : 'Something went wrong' });
+    res.status(400).json({ error: e instanceof Error ? e.message || e.name : 'Something went wrong' });
   }
 }
