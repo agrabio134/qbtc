@@ -45,11 +45,13 @@ export function TokenGrid() {
       const toks: Tok[] = r.tokens || [];
       if (live) setList(toks);
       if (!toks.length) return;
+      // Market cap and liquidity straight from each token's pool, so new tokens show numbers before any indexer.
+      const chain: any[] = await Promise.all(toks.map((t) => fetch(`/api/token/${t.mint}`).then((x) => (x.ok ? x.json() : {})).catch(() => ({}))));
       const ids = toks.map((t) => `assetIds=${t.mint}`).join('&');
       const j = await fetch(`https://datapi.jup.ag/v1/pools?${ids}`).then((x) => x.json()).catch(() => ({ pools: [] }));
       const by: Record<string, any> = {};
       for (const p of j.pools || []) by[p.baseAsset?.id] = p.baseAsset;
-      if (live) setList(toks.map((t) => ({ ...t, image: t.image || by[t.mint]?.icon || '', mcap: by[t.mint]?.mcap, liquidity: by[t.mint]?.liquidity, change: by[t.mint]?.stats24h?.priceChange })).sort((a, b) => (b.mcap || 0) - (a.mcap || 0)));
+      if (live) setList(toks.map((t, i) => ({ ...t, image: t.image || by[t.mint]?.icon || '', mcap: chain[i]?.mcapUsd ?? by[t.mint]?.mcap, liquidity: chain[i]?.liquidityUsd ?? by[t.mint]?.liquidity, change: by[t.mint]?.stats24h?.priceChange })).sort((a, b) => (b.mcap || 0) - (a.mcap || 0)));
     })();
     return () => { live = false; };
   }, []);

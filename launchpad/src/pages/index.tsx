@@ -15,6 +15,14 @@ const FACTS = [
   ['ph--atom-bold', 'Ends in QBTC', 'Every address finishes …QBTC, and every pool is paired with QBTC.'],
 ];
 
+/** $0.0000243 as $0.0₄243, so tiny prices stay short and readable. */
+function tinyUsd(p: number) {
+  if (p >= 0.01) return `$${p.toFixed(4)}`;
+  const zeros = Math.floor(-Math.log10(p));
+  const digits = Math.round(p * 10 ** (zeros + 3)).toString().slice(0, 3);
+  return `$0.0${String(zeros).split('').map((d) => '₀₁₂₃₄₅₆₇₈₉'[Number(d)]).join('')}${digits}`;
+}
+
 export default function Index() {
   const [count, setCount] = useState<number | null>(null);
   const [price, setPrice] = useState<number | null>(null);
@@ -26,7 +34,7 @@ export default function Index() {
     ['Tokens launched', count == null ? '…' : String(count)],
     ['Bonding curves', '0'],
     ['Liquidity locked', '100%'],
-    ['QBTC price', price ? `$${price < 0.01 ? price.toPrecision(3) : price.toFixed(4)}` : '…'],
+    ['QBTC price', price ? tinyUsd(price) : '…'],
   ];
   return (
     <Page>
