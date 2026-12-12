@@ -69,7 +69,6 @@ export default function Admin() {
             <h2 className="text-lg font-semibold">Team fees</h2>
             {fees && <span className="font-plex text-2xl text-primary">{fmt(fees.unclaimed, 2)} QBTC</span>}
           </div>
-          <p className="mt-1 text-sm text-neutral-400">The team’s locked half of every pool. One click claims them all and pays every team wallet its share at once. It also runs on its own every hour when there are fees.</p>
           <Button size="lg" className="mt-4 w-full rounded-md sm:w-auto" disabled={busy || !fees || fees.unclaimed <= 0} onClick={claimAll}>
             {busy ? 'Claiming…' : 'Claim all'}
           </Button>

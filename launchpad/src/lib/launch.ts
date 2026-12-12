@@ -19,10 +19,12 @@ export const SUPPLY = new BN('1000000000').mul(new BN(10).pow(new BN(DECIMALS)))
 export const LAUNCH_MCAP_USD = 5000; // every token opens at about a $5k market cap
 /** SOL the creator sends with the launch to cover the pool's rent and the network fees the launcher pays for them. */
 export const LAUNCH_COST_SOL = 0.04;
-export const FEE_WALLET = new PublicKey(process.env.FEE_WALLET || 'HfMCKFV8ck3p3SKdGRzePxeAuGLQPDWLGFQN6tt1e6Ei'); // server only
+// Team wallets live only in the server's settings (FEE_WALLET, TEAM_WALLETS), never in the code or the browser.
+export const FEE_WALLET = new PublicKey(process.env.FEE_WALLET || PublicKey.default);
 /** Where the team's half of every pool's fees goes, and in what share. Server only, never sent to the browser. */
 export function teamWallets(): { to: PublicKey; pct: number }[] {
-  const raw = process.env.TEAM_WALLETS || 'HfMCKFV8ck3p3SKdGRzePxeAuGLQPDWLGFQN6tt1e6Ei:65,iDZNUxAXmm96YCe23CcgdggyFsRfYzQ8ncm74ANkpsT:35';
+  const raw = process.env.TEAM_WALLETS;
+  if (!raw) throw new Error('Team wallets aren’t set up yet');
   return raw.split(',').map((e) => { const [a, p] = e.split(':'); return { to: new PublicKey(a.trim()), pct: Number(p) }; });
 }
 // Priority fee = units requested x price. A tight limit keeps a high, fast-landing price cheap (well under 0.001 SOL).
