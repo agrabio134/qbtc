@@ -1,0 +1,1 @@
+{"name":"qbtc-lab","version":"1.0.0","private":true,"scripts":{"build":"sh build.sh"},"dependencies":{"@fontsource/michroma":"^5.0.0","@fontsource-variable/host-grotesk":"^5.0.0","@fontsource/ibm-plex-mono":"^5.0.0"}}

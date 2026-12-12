@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quantum Bitcoin</title>
+<meta name="description" content="The day the oldest coins moved, Bitcoin had two endings. Both of them are called Quantum Bitcoin.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath d='M0 0h8v8H0z'/%3E%3Cpath fill='%23fe8002' d='M2 0h4v1h1v1h1v4H7v1H6v1H2V7H1V6H0V2h1V1h1z'/%3E%3Cpath fill='%23ececec' d='M3 1h1v1h1v1h1v1H5v1h1v1H5v1H3z'/%3E%3C/svg%3E">
+<style>
+@font-face{font-family:Michroma;src:url(michroma.woff2) format("woff2");font-display:block}
+@font-face{font-family:Host;src:url(host.woff2) format("woff2");font-weight:300 800;font-display:block}
+:root{color-scheme:dark;--k:#000;--p:#07120d;--ln:#1f3a2d;--ink:#f1f3ef;--dim:#a9b8ae;--or:#fe8002;--gr:#12c977}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--k);color:var(--ink);font:18px/1.55 Host,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+h1,h2,h3,.m{font-family:Michroma,"Arial Black",sans-serif;font-weight:400;margin:0;line-height:1.16;letter-spacing:-.03em;text-wrap:balance}
+h2{font-size:clamp(28px,3.3vw,46px)}
+h3{font-size:20px}
+p{margin:0}
+a{color:inherit;text-underline-offset:4px}
+.in{max-width:1240px;margin:0 auto}
+.band{position:relative;z-index:2;padding:clamp(56px,8vw,120px) max(5vw,18px)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:8px 22px;border:1px solid var(--or);border-radius:4px;background:var(--or);color:#000;font:650 16px/1.2 Host,Arial,sans-serif;text-decoration:none;cursor:pointer}
+.btn:hover{background:#ffa13d;border-color:#ffa13d}
+.btn:active{transform:translateY(1px)}
+.btn.alt{background:rgba(0,0,0,.6);color:var(--ink);border-color:#58705f}
+.btn.alt:hover{border-color:var(--ink)}
+:focus-visible{outline:2px solid #fff;outline-offset:3px}
+input{width:100%;min-height:50px;padding:10px 14px;border:1px solid #58705f;border-radius:4px;background:#000;color:var(--ink);font:500 16px/1.3 Host,Arial,sans-serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#gl{position:fixed;inset:0;width:100%;height:100vh;height:100lvh;z-index:0;display:block}
+.nav{position:sticky;top:0;z-index:6;display:flex;align-items:center;gap:30px;height:64px;padding:0 max(2.5vw,18px);background:linear-gradient(#000 30%,rgba(0,0,0,0))}
+.nav .m{font-size:19px;margin-right:auto;text-decoration:none}
+.nav .l{font-size:16px;text-decoration:none;padding:10px 0}
+.nav .l:hover{text-decoration:underline}
+.nav .btn{min-height:44px}
+@media(max-width:760px){.nav .l{display:none}}
+.hero{position:relative;z-index:2;height:calc(100svh - 64px);min-height:560px;display:flex;flex-direction:column;justify-content:flex-end;padding:0 max(2.5vw,18px) 30px;pointer-events:none;background:linear-gradient(transparent 62%,rgba(0,0,0,.8) 88%)}
+.hero>*{pointer-events:auto}
+.hero h1{font-size:clamp(39px,9.5vw,178px);line-height:1;letter-spacing:-.055em;white-space:nowrap;text-shadow:0 0 40px #000}
+.hb{display:flex;align-items:end;justify-content:space-between;gap:20px 48px;margin-top:22px}
+.hb p{font-size:clamp(18px,1.6vw,22px);line-height:1.4;max-width:33em}
+.hb div{display:flex;gap:12px;flex:none}
+@media(max-width:760px){.hero h1{white-space:normal;font-size:clamp(39px,12.4vw,80px)}.hb{flex-direction:column;align-items:stretch}.hb div .btn{flex:1;padding:8px 10px}}
+</style>
+<canvas id="gl" role="img" aria-label="A three-dimensional pixel Bitcoin coin that breaks apart and reassembles as you scroll"></canvas>
+<header class="nav"><a class="m" href="#top">QBTC</a>
+<a class="l" href="#story">Story</a><a class="l" href="#box">Open the box</a><a class="l" href="#proof">The facts</a><a class="l" href="#token">Contract</a><a class="btn" href="https://qbtc-lab.vercel.app" style="min-height:40px;padding:6px 14px;font-size:15px">QBTC Lab</a></header>
+<main>
+<section class="hero" id="top" data-k="0">
+<h1>Quantum Bitcoin</h1>
+<div class="hb"><p>The day the oldest coins moved, Bitcoin had two endings. They have the same name.</p>
+<div><a class="btn" href="https://pump.fun/coin/GuLhPtVevAzZqAMAGGU8JpeeykNBFBnGc1Cd4ejaETCH" target="_blank" rel="noopener">Open on pump.fun</a><button class="btn alt" data-copy>Copy address</button></div></div>
+</section>
+<style>
+.ch{position:relative;z-index:2;min-height:135vh;display:flex;align-items:center;padding:0 max(6vw,18px);pointer-events:none}
+.ch>div{width:min(500px,40vw);pointer-events:auto;background:radial-gradient(closest-side,rgba(0,0,0,.78) 55%,transparent);margin:-60px;padding:60px;box-sizing:content-box}
+.ch.r{justify-content:flex-end}
+.ch p{margin-top:20px;color:#dbe3dc;font-size:19px}
+.ch .day{margin:0 0 14px;color:var(--or);font-weight:600;font-size:18px}
+.ch .q{font-size:clamp(22px,2vw,28px);line-height:1.35;color:#fff}
+.two{flex-direction:column;justify-content:space-between;align-items:stretch!important;padding-block:29vh 25vh}
+.two>.top{width:auto;margin:0 auto;padding:0;text-align:center}
+.two>.ends{box-sizing:border-box;width:100%;max-width:1180px;margin:0 auto;padding:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px clamp(40px,12vw,200px)}
+.ends h3{font-size:24px}.ends p{margin-top:10px}
+.ends .a h3{color:var(--gr)}.ends .b h3{color:var(--or)}
+@media(max-width:820px){
+.ch{align-items:flex-end;padding-bottom:9vh;min-height:150vh}
+.ch>div{width:100%;max-width:620px;box-sizing:border-box;background:rgba(0,0,0,.86);padding:20px;margin:0 auto;border-radius:6px}
+.ch p{font-size:17px;margin-top:14px}.ch .q{font-size:21px}
+.two{justify-content:flex-end;gap:0;padding-bottom:9vh}.two>.top,.two>.ends{padding:20px;max-width:620px}.two>.top{padding-bottom:0;border-radius:6px 6px 0 0}.two>.ends{gap:20px 22px}.ends h3{font-size:18px}.two>.top{text-align:left;width:100%}}
+</style>
+<div id="story">
+<section class="ch" data-k="1"><div><p class="day">10 July 2010</p><h2>Satoshi was asked how Bitcoin dies</h2>
+<p>Someone on the forum brought up quantum computers. If a machine can break the signatures, isn’t it over? If it happened suddenly, yes, Satoshi agreed. Then came the other half of the answer:</p>
+<p class="q">“If it happens gradually, we can still transition to something stronger.”</p>
+<p>Five months later Satoshi stopped posting. The question stayed open for sixteen years.</p></div></section>
+<section class="ch r" data-k="2"><div><p class="day">5 December 2026</p><h2>The oldest coins woke up</h2>
+<p>Fifty bitcoin, mined in December 2009 and untouched for almost seventeen years, moved. A tracking site had the wallet labelled Satoshi Nakamoto.</p>
+<p>Either a ghost had logged in, or a machine had just picked the oldest lock in crypto. Nobody waited to find out which. Within minutes Bitcoin was near $41,000, its lowest price in almost three years.</p></div></section>
+<section class="ch two" data-k="3"><div class="top"><h2>For a moment, both endings were true</h2></div>
+<div class="ends"><div class="a"><h3>The machine wins</h3><p>The math breaks. Every sleeping coin has a thief standing over it, and Bitcoin becomes the greatest heist in history.</p></div>
+<div class="b"><h3>The math wins</h3><p>The locks get changed in time. The thing nobody could ban becomes the thing nobody can compute.</p></div></div></section>
+<section class="ch" data-k="4"><div><p class="day">After the panic</p><h2>It was someone changing the locks</h2>
+<p>The label was wrong, and the tracker took it down. Analysts put the coins down to an early miner, and the best guess is a simple one: someone was moving old coins somewhere safer before any machine could come for them.</p>
+<p>So the scariest candle of the year may have been one old-timer doing exactly what Satoshi said to do. Moving to something stronger.</p></div></section>
+<section class="ch r" data-k="5"><div><h2>Both endings have the same name</h2>
+<p>If the machine wins, what’s left is Bitcoin after quantum. If the math wins, what’s left is Bitcoin made for quantum.</p>
+<p>Write either one down and you get the same two words. <strong>Quantum Bitcoin.</strong></p>
+<p>QBTC is the meme of the day nobody knew which one they were living in. We don’t know the ending. We’re just the ones who named it before the box opened.</p></div></section>
+</div>
+<style>
+#box{min-height:120vh}
+#box>div{margin:0;box-sizing:border-box;background:rgba(0,0,0,.74);border:1px solid var(--ln);border-radius:6px;padding:clamp(22px,2.6vw,38px);width:min(540px,44vw)}
+#box label{display:block;margin:22px 0 8px;font-size:16px}
+#res{margin:22px 0;padding-top:20px;border-top:1px solid var(--ln);min-height:150px}
+#res .m{font-size:clamp(26px,2.6vw,36px)}
+#res p{margin-top:10px;font-size:17px}
+.row{display:flex;flex-wrap:wrap;gap:12px}
+.note{font-size:15px!important;color:var(--dim)!important}
+@media(max-width:820px){#box>div{width:100%}#res{min-height:130px}}
+</style>
+<section class="ch" id="box" data-k="6"><div><h2>Open the box</h2>
+<p>Bitcoin’s box is still shut. Yours isn’t. Put in a name and see which ending you’re from.</p>
+<label for="who">Your name or handle</label><input id="who" value="satoshi" maxlength="32" autocomplete="off" spellcheck="false">
+<div id="res" aria-live="polite"><div class="m" id="rt">Both</div><p id="rp">You’re from both endings until you open it.</p></div>
+<div class="row"><button class="btn" id="open">Open the box</button><button class="btn alt" id="share" disabled>Copy my post</button></div>
+<p class="note">A toy, worked out from the letters in your name. Nothing is saved.</p></div></section>
+<style>
+.solid{background:#000}
+#proof{background:var(--p);border-top:1px solid var(--ln)}
+.gap{margin:44px 0 12px}
+.gap canvas{width:100%;display:block}
+.key{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px 40px}
+.key .m{font-size:clamp(28px,3vw,42px)}
+.key p{margin-top:6px;color:#dbe3dc}
+.log{margin-top:72px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:32px 64px}
+.log ol{list-style:none;margin:0;padding:0}
+.log li{display:grid;grid-template-columns:5.2em minmax(0,1fr);gap:20px;padding:16px 0;border-top:1px solid var(--ln)}
+.log li b{font-weight:600;color:var(--or);white-space:nowrap}
+.src{margin-top:40px;font-size:15px;color:var(--dim)}
+@media(max-width:820px){.key,.log{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="proof"><div class="in">
+<h2>How far away is the machine?</h2>
+<p style="max-width:62ch;margin-top:18px">Breaking one Bitcoin key takes up to 1,450 logical qubits, the error-corrected kind. No public machine is close. Each light below is one logical qubit.</p>
+<div class="gap"><canvas id="qb" role="img" aria-label="1,450 lights: 50 lit for today, up to 200 for a machine due in 2029, the rest unlit"></canvas></div>
+<div class="key">
+<div><div class="m" style="color:#fff">Tens</div><p>Shown in published demonstrations today. We lit 50.</p></div>
+<div><div class="m" style="color:var(--or)">200</div><p>Planned for IBM’s Starling machine, due in 2029.</p></div>
+<div><div class="m" style="color:var(--gr)">1,450</div><p>Google Quantum AI’s upper estimate to break a key, from March 2026.</p></div></div>
+<div class="log"><h2 style="font-size:clamp(24px,2.4vw,34px)">Four days in December</h2><ol>
+<li><b>2 Dec</b><span>The NSA tells US national security systems to speed up their move to quantum-resistant encryption.</span></li>
+<li><b>3 Dec</b><span>Coins mined in 2009 and 2010 start moving for the first time. That evening, nine Bitcoin developers make quantum-resistant signatures their top priority, with drafts due by the end of January 2027.</span></li>
+<li><b>4 Dec</b><span>Bitcoin drops below $50,000 for the first time since 2024.</span></li>
+<li><b>5 Dec</b><span>A 2009 reward moves from a wallet mislabelled as Satoshi’s. Bitcoin touches $40,782. By then 9,450 of the oldest bitcoin have moved, about $414 million.</span></li></ol></div>
+<p class="src">Checked 10 December 2026. Sources: <a href="https://satoshi.nakamotoinstitute.org/posts/bitcointalk/177" target="_blank" rel="noopener">Satoshi’s post</a>, The Block on <a href="https://www.theblock.co/news/ecosystems/2026-12-05-414-million-of-the-earliest-bitcoin-ever-mined-started-moving-for-the-first-time-this-week-450781" target="_blank" rel="noopener">the old coins</a> and <a href="https://www.theblock.co/newsletters/data-and-insights/2026-12-09-cryptos-quantum-selloff-452615" target="_blank" rel="noopener">the selloff</a>, <a href="https://www.bleap.finance/blog/satoshi-wallet-moves-50-btc" target="_blank" rel="noopener">Bleap on the wallet</a>, <a href="https://solofury.com/blog/bitcoin-quantum-threat-explained/" target="_blank" rel="noopener">Solo Fury’s fact sheet</a>.</p>
+</div></section>
+<style>
+#lab{background:#000;border-top:1px solid var(--ln)}
+.lg3{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:40px clamp(32px,6vw,96px);align-items:end}
+.lab3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:48px}
+.lab3 div{border-top:2px solid var(--or);padding-top:16px}.lab3 h3{margin-bottom:8px}.lab3 p{color:#dbe3dc}
+@media(max-width:820px){.lg3,.lab3{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="lab"><div class="in"><div class="lg3"><div><h2>Now try to break it yourself</h2>
+<p style="max-width:56ch;margin-top:18px">QBTC Lab has real keys on Bitcoin’s curve, from 16-bit to full strength. Crack one to claim its bounty, call the year of Q-Day, or check whether your own key is already showing.</p></div>
+<div class="row"><a class="btn" href="https://qbtc-lab.vercel.app">Open QBTC Lab</a></div></div>
+<div class="lab3"><div><h3>Break the key</h3><p>Eight levels, each 16 times harder. The last one only falls on Q-Day.</p></div>
+<div><h3>Q-Day forecast</h3><p>Call when quantum machines hit each milestone. The closest calls win.</p></div>
+<div><h3>Am I exposed?</h3><p>Paste a Bitcoin or Solana address to see if its public key is already on the chain.</p></div></div>
+</div></section>
+<style>
+#token{background:#000;border-top:1px solid var(--ln)}
+.ca{display:flex;flex-wrap:wrap;gap:8px 16px;margin:32px 0 26px;font:600 clamp(19px,2.5vw,32px)/1.2 ui-monospace,Menlo,Consolas,monospace}
+.ca span:first-child,.ca span:last-child{color:var(--or)}
+.tg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px clamp(32px,6vw,96px);margin-top:64px}
+#vd{margin-top:12px;padding:14px 16px;min-height:82px;border:1px solid var(--ln);border-radius:4px;overflow-wrap:anywhere}
+#vd.ok{background:#00512c;border-color:var(--gr)}#vd.bad{background:#6b1408;border-color:#ff7a5c}
+#vd mark{background:#fff;color:#6b1408}
+dl{margin:14px 0 0;display:grid;grid-template-columns:max-content minmax(0,1fr)}
+dt,dd{margin:0;padding:11px 0;border-top:1px solid var(--ln)}dt{padding-right:36px;color:var(--dim)}
+footer{border-top:1px solid var(--ln);background:#000}
+footer .in{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px 64px;align-items:end}
+footer p{font-size:15px;color:var(--dim)}
+@media(max-width:820px){.tg,footer .in{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="token"><div class="in">
+<h2>One name, many copies, one address</h2>
+<p style="max-width:60ch;margin-top:18px">At least five other Solana tokens use the name Quantum Bitcoin. This page is about this one. Check all 44 characters.</p>
+<div class="ca" id="ca" aria-label="Contract address"></div>
+<div class="row"><button class="btn" data-copy>Copy address</button><a class="btn alt" href="https://pump.fun/coin/GuLhPtVevAzZqAMAGGU8JpeeykNBFBnGc1Cd4ejaETCH" target="_blank" rel="noopener">Open on pump.fun</a><a class="btn alt" href="https://solscan.io/account/GuLhPtVevAzZqAMAGGU8JpeeykNBFBnGc1Cd4ejaETCH" target="_blank" rel="noopener">View on Solscan</a></div>
+<div class="tg"><div><h3>Compare an address</h3><p style="margin:14px 0 12px">Paste what your wallet or app is showing.</p>
+<input id="pa" aria-label="Address to compare" placeholder="Paste an address" autocomplete="off" spellcheck="false"><p id="vd" aria-live="polite">Waiting for an address.</p></div>
+<div><h3>Token details</h3><dl><dt>Ticker</dt><dd>QBTC</dd><dt>Chain</dt><dd>Solana</dd><dt>Supply</dt><dd>1 billion</dd><dt>Launched on</dt><dd>pump.fun</dd><dt>Utility</dt><dd>None. It’s a meme with a good story.</dd></dl></div></div>
+</div></section>
+</main>
+<footer class="band"><div class="in"><h2>Named before the box opened</h2>
+<p>QBTC is a meme coin. It isn’t Bitcoin, has no link to the Bitcoin project or to Satoshi, and doesn’t protect anything from quantum computers. Solana’s everyday signatures face the same problem. Meme coins often go to zero, so never put in money you can’t lose. Nothing here is financial advice.</p></div></footer>
+<script src="three.min.js"></script>
+<script>
+{
+const CA='GuLhPtVevAzZqAMAGGU8JpeeykNBFBnGc1Cd4ejaETCH',$=i=>document.getElementById(i),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const MAP=['ttttttttttttttttt','ttgggggggggggggtt','tggggggllllgggggt','ggggglloooollgggg','gggglollllllllggg','ggglooowowoooolgg','gglooowwwwwoooogg','ggooooowoowwooolg','glloooowoowwooolg','glloooowwwwoooolg','glloooowoowwooolg','ggooooowoowwooolg','ggoooowwwwwooolgg','ggglloowowooollgg','ggggooooooooolggg','tgggglloooollgggt','ttgggggllolggggtt','tttgggggggggggttt'];
+let openT=0,opened=false,team=0;
+function scene(){
+ const cv=$('gl'),R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:false,powerPreference:'high-performance'});
+ R.setClearColor(0x000000,1);const S=new THREE.Scene(),cam=new THREE.PerspectiveCamera(35,1,.1,300);cam.position.z=40;
+ let sd=20090103;const rnd=()=>(sd=sd*16807%2147483647)/2147483647;
+ // coin tiles become 3x3x4 voxels each; the B stands proud of both faces
+ const home=[],cloud=[],lat=[],rn=[],col=[],side=[];const pal={o:[1,.36,.0],l:[1,.45,.01],w:[.95,.96,.93]};
+ const tiles=[];MAP.forEach((s,r)=>[...s].forEach((c,x)=>{if(pal[c])tiles.push([x-8,9-r,c])}));
+ const orb=()=>{for(;;){const r=rnd()*15,u=rnd()*2-1,f=rnd()*6.2832,p=r*r*r*r*r*r*Math.exp(-2*r/1.75)*(3*u*u-1)**2;if(rnd()*5200<p){const q=Math.sqrt(1-u*u);return[r*q*Math.cos(f),r*u,r*q*Math.sin(f)]}}};
+ const total=tiles.length*36,ln=Math.ceil(Math.cbrt(total/27)),lc=[];
+ for(let a=0;a<ln;a++)for(let b=0;b<ln;b++)for(let c=0;c<ln;c++)lc.push([a-(ln-1)/2,b-(ln-1)/2,c-(ln-1)/2]);
+ let i=0;for(const[x,y,c]of tiles)for(let a=0;a<3;a++)for(let b=0;b<3;b++)for(let z=0;z<4;z++){
+  home.push(x+(a-1)*.315,y+(b-1)*.315,(z-1.5)*.5+(c=='w'?(z>1?.42:-.42):0));cloud.push(...orb());
+  const n=lc[(i*5)%lc.length],h=(i/lc.length)|0,ax=h%3,t=(h/3|0)/9*1; // nodes and the rods that join them
+  const L=13/ln,v=[n[0]*L,n[1]*L,n[2]*L];if(h>6)v[ax]+=((h-6)/21)*L;else{v[0]+=(h%2-.5)*.3;v[1]+=((h>>1)%2-.5)*.3;v[2]+=((h>>2)%2-.5)*.3}lat.push(...v);
+  rn.push(rnd(),rnd(),rnd(),rnd());col.push(...pal[c]);side.push(z<2?0:1);i++}
+ const box=new THREE.BoxGeometry(.3,.3,.5),G=new THREE.InstancedBufferGeometry();G.index=box.index;G.attributes.position=box.attributes.position;G.attributes.normal=box.attributes.normal;
+ const A=(n,d,s)=>G.setAttribute(n,new THREE.InstancedBufferAttribute(new Float32Array(d),s));A('aH',home,3);A('aC',cloud,3);A('aL',lat,3);A('aR',rn,4);A('aK',col,3);A('aS',side,1);G.instanceCount=total;
+ const U={uT:{value:0},uA:{value:0},uB:{value:0},uM:{value:0},uG:{value:0},uSep:{value:8},uSc:{value:.74},uP:{value:new THREE.Vector3(99,99,0)},uD:{value:0}};
+ const M=new THREE.ShaderMaterial({uniforms:U,vertexShader:`
+ attribute vec3 aH,aC,aL,aK;attribute vec4 aR;attribute float aS;uniform float uT,uA,uB,uM,uG,uSep,uSc;uniform vec3 uP;varying vec3 vN,vC,vV;varying float vG;
+ mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
+ // state: 0 coin, 1 cloud, 2 shaken, 3 split, 4 lattice
+ vec4 st(float k){
+  if(k<.5)return vec4(aH,0.);
+  if(k<1.5){vec3 p=aC*1.02;p.xz=rot(uT*(.18+.25*aR.x))*p.xz;return vec4(p,1.);}
+  if(k<2.5){vec3 p=aH;float b=floor(aH.y*1.0+50.);float n=fract(sin(b*91.7+floor(uT*5.)*13.1)*4375.5);
+   p.x+=(n>.72?(n-.86)*22.:0.);float w=sin(length(aH.xy)*1.1-uT*4.);p.z+=w*1.1;
+   if(aR.y>.86){float f=fract(aR.z+uT*(.07+.09*aR.x));p+=normalize(vec3(aH.xy,(aR.w-.5)*9.))*f*vec3(aH.x>0.?5.:13.,11.,11.);}return vec4(p,aR.y>.86?.6:0.);}
+  if(k<3.5){vec3 p=aH;p.z=(aS<.5?p.z+.5:p.z-.5);float a=sin(uT*.5+aS*2.)*.45;p.xz=rot(a)*p.xz;p*=uSc;p.x+=(aS<.5?-uSep:uSep);p.y+=2.2+sin(uT*.8+aS*3.14)*.3;return vec4(p,0.);}
+  vec3 p=aL;return vec4(p,0.);}
+ float grn(float k){return k>2.5&&k<3.5?1.-aS:(k>.5&&k<1.5?step(.45,aR.w)*.9:(k>3.5?step(.5,aR.w):0.));}
+ void main(){float d=aR.x*.55;float t=smoothstep(0.,1.,clamp((uM*1.55-d),0.,1.));
+  vec4 a=st(uA),b=st(uB),p=mix(a,b,t);float mid=t*(1.-t)*4.;p.xyz+=(aR.yzw-.5)*mid*5.;
+  vec3 q=position;float an=(p.w+mid*.6)*(aR.y*6.+uT*(.4+aR.z));vec3 n=normal;q.xy=rot(an)*q.xy;n.xy=rot(an)*n.xy;q.yz=rot(an*.7)*q.yz;n.yz=rot(an*.7)*n.yz;
+  float big=mix(uA>2.5&&uA<3.5?uSc*1.02:1.,uB>2.5&&uB<3.5?uSc*1.02:1.,t);q*=big;
+  vec4 w=modelMatrix*vec4(p.xyz+q,1.);vec2 dd=w.xy-uP.xy;float f=exp(-dot(dd,dd)/5.);w.xyz+=vec3(normalize(dd+.001)*f*1.2,f*(2.+5.*aR.z));
+  float g=mix(grn(uA),grn(uB),t);g=max(g,uG);float wh=step(.8,aK.b);vC=mix(aK,wh>.5?vec3(.9,1.,.95):vec3(0.,.62,.34)*(aK.g*.9+.63),g);
+  vG=max(p.w,mid*.5);vN=normalize(mat3(modelMatrix)*n);vV=normalize(cameraPosition-w.xyz);gl_Position=projectionMatrix*viewMatrix*w;}`,
+ fragmentShader:`varying vec3 vN,vC,vV;varying float vG;uniform float uD;
+ void main(){vec3 n=normalize(vN);float k=max(dot(n,normalize(vec3(-.35,.4,.85))),0.),r=pow(1.-max(dot(n,vV),0.),2.5);float b=max(dot(n,normalize(vec3(.9,-.2,-.1))),0.);
+ vec3 h=normalize(normalize(vec3(-.45,.6,.75))+vV);float s=pow(max(dot(n,h),0.),40.);
+ vec3 c=vC*(.26+1.12*k+vG*.35)+vec3(0.,.5,.28)*(b*.55+r*.35)+s*.16;gl_FragColor=vec4(c*uD,1.);}`});
+ const coin=new THREE.Mesh(G,M);coin.frustumCulled=false;const grp=new THREE.Group();grp.add(coin);S.add(grp);
+ // the wave field under everything
+ const fp=[];const fw=150,fd=70;for(let z=0;z<fd;z++)for(let x=0;x<fw;x++)fp.push((x-fw/2)*.75,0,(z-fd*.72)*.95);
+ const fg=new THREE.BufferGeometry();fg.setAttribute('position',new THREE.Float32BufferAttribute(fp,3));
+ const FU={uT:U.uT,uE:{value:0},uO:{value:0},uPx:{value:1}};
+ const floor=new THREE.Points(fg,new THREE.ShaderMaterial({uniforms:FU,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,vertexShader:`uniform float uT,uE,uO,uPx;varying float vA;varying float vH;
+ void main(){vec3 p=position;float a=length(p.xz-vec2(uO-6.,0.)),b=length(p.xz-vec2(uO+6.,0.));float h=sin(a*.85-uT*1.6)/(1.+a*.06)+sin(b*.85-uT*1.6)/(1.+b*.06);p.y=-10.+h*(.55+uE*.8);vH=h;
+ vec4 m=modelViewMatrix*vec4(p,1.);vA=smoothstep(95.,30.,-m.z)*smoothstep(58.,22.,abs(p.x));gl_PointSize=uPx*(2.2+1.6*max(h,0.))*38./-m.z;gl_Position=projectionMatrix*m;}`,
+ fragmentShader:`varying float vA,vH;void main(){if(length(gl_PointCoord-.5)>.5)discard;gl_FragColor=vec4(mix(vec3(0.,.28,.17),vec3(.1,.95,.55),smoothstep(-.6,1.6,vH))*vA,1.);}`}));floor.frustumCulled=false;S.add(floor);
+ // soft light behind the coin
+ const gm=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{c:{value:new THREE.Color(1,.4,0)},a:{value:.3}},vertexShader:`varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,fragmentShader:`varying vec2 v;uniform vec3 c;uniform float a;float n(vec2 p){return fract(sin(dot(p,vec2(12.9,78.2)))*43758.5);}void main(){float d=length(v-.5)*2.;float f=pow(max(1.-d,0.),2.2);gl_FragColor=vec4(c,f*a+(n(gl_FragCoord.xy)-.5)/200.);}`});
+ const glow=new THREE.Mesh(new THREE.PlaneGeometry(52,52),gm);glow.position.z=-9;S.add(glow);
+ // keyframes follow the sections: state, side the coin sits on, height, scale, orange-to-green light
+ const K=[{s:0,x:0,y:3.1,z:.98,g:0,e:0},{s:1,x:7.5,y:.5,z:.86,g:.6,e:.2},{s:2,x:-7.5,y:.4,z:.98,g:0,e:1},{s:3,x:0,y:0,z:1,g:.5,e:.5},{s:4,x:7.5,y:.6,z:.98,g:.8,e:.1},{s:0,x:-7.5,y:.6,z:1.02,g:0,e:0},{s:1,x:8,y:.6,z:.86,g:.6,e:.3},{s:0,x:8,y:.6,z:1,g:0,e:.1}];
+ const secs=[...document.querySelectorAll('[data-k]')];let W,H,asp,cen=[];
+ const size=()=>{W=cv.clientWidth;H=cv.clientHeight;asp=W/H;const px=Math.min(devicePixelRatio||1,W<820?1.6:1.75);R.setPixelRatio(px);R.setSize(W,H,false);FU.uPx.value=px*H/860*1.2;cam.aspect=asp;cam.updateProjectionMatrix();
+  cen=secs.map(s=>{const b=s.getBoundingClientRect();return b.top+scrollY+b.height/2})};
+ const want=()=>{const y=scrollY+innerHeight/2;if(y<=cen[0])return 0;for(let j=1;j<cen.length;j++)if(y<cen[j]){let f=(y-cen[j-1])/(cen[j]-cen[j-1]);f=Math.min(1,Math.max(0,(f-.22)/.56));return j-1+f}return cen.length-1};
+ let cur=-1,mx=0,my=0,tx=0,ty=0,ptr=0,vis=true,last=0,T=0;
+ addEventListener('pointermove',e=>{tx=e.clientX/innerWidth*2-1;ty=1-e.clientY/innerHeight*2;ptr=e.pointerType=='mouse'?1:0},{passive:true});
+ const lp=(a,b,t)=>a+(b-a)*t,ny=k=>k===K[0]?3.4:k===K[6]||k===K[7]?6.6:5,nz=k=>k===K[6]||k===K[7]?.68:1;
+ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;if(scrollY>cen[cen.length-1]+innerHeight*1.6)return;if(!calm)T+=dt;
+  if(W!=cv.clientWidth||H!=cv.clientHeight)size();
+  const w=want();if(cur<0)cur=w;cur+=(w-cur)*(calm?1:1-Math.exp(-dt*7));if(Math.abs(w-cur)<.0005)cur=w;
+  const at6=cur>5.6;openT+=((opened&&at6?1:0)-openT)*(calm?1:1-Math.exp(-dt*3.2));
+  let a=Math.min(6,Math.floor(cur)),b=Math.min(6,a+1),f=cur-a,ka=K[a],kb=K[b];if(cur>=5.99&&openT>.001){ka=K[6];kb=K[7];f=openT>.995?1:openT}
+  const e=f*f*(3-2*f),nar=asp<.95,g=(p)=>lp(ka[p],kb[p],e);
+  U.uT.value=T;U.uA.value=ka.s;U.uB.value=kb.s;U.uM.value=f;U.uG.value=kb===K[7]&&team?e:0;U.uD.value=1;
+  const hw=12.6*asp,fit=nar?Math.min(1,hw*2/17.5):Math.min(1,asp/1.45);
+  U.uSep.value=nar?Math.min(8.2,hw*.5)/Math.max(.01,fit):8.6;U.uSc.value=nar?.56:.72;
+  mx+=(tx-mx)*.05;my+=(ty-my)*.05;
+  const sz=g('z')*fit*(nar?(W<600?1:.86)*lp(nz(ka),nz(kb),e):1);grp.scale.setScalar(sz);grp.position.set(nar?0:g('x')*Math.min(1,asp/1.7),nar?lp(ny(ka),ny(kb),e):g('y'),0);
+  const sp=(ka.s==3?1-e:0)+(kb.s==3?e:0),la=(ka.s==4?1-e:0)+(kb.s==4?e:0);
+  grp.rotation.set(-.06-my*.16+la*.45,(Math.sin(T*.45)*.42-.18+mx*.35)*(1-sp)+la*(T*.16+.6),0);
+  const hy=ty*12.6,hx=tx*hw;U.uP.value.set(ptr&&!calm?hx*1:99,ptr?hy:99,0);
+  FU.uE.value=g('e');FU.uO.value=grp.position.x;const gg=kb===K[7]&&team?e:g('g');gm.uniforms.c.value.setRGB(lp(1,0,gg),lp(.38,.6,gg),lp(0,.32,gg));gm.uniforms.a.value=.34;glow.position.x=grp.position.x*1.2;glow.position.y=grp.position.y;
+  R.render(S,cam)}
+ size();addEventListener('resize',size);const ro=new ResizeObserver(size);ro.observe(document.body);requestAnimationFrame(frame)}
+function flat(){const c=$('gl'),g=c.getContext('2d');if(!g)return;c.width=innerWidth;c.height=innerHeight;const t=Math.min(innerWidth,innerHeight*.75)/19,x=innerWidth/2-8.5*t;MAP.forEach((r,y)=>[...r].forEach((k,i)=>{if('olw'.includes(k)){g.fillStyle={o:'#fe8002',l:'#fd8d01',w:'#ececec'}[k];g.fillRect(x+i*t,(y+1)*t,t-2,t-2)}}))}
+try{scene()}catch(e){console.warn('3D unavailable',e);const o=$('gl'),n=o.cloneNode();o.replaceWith(n);flat()}
+// the box
+const who=$('who'),rt=$('rt'),rp=$('rp'),sh=$('share'),clean=()=>who.value.trim().replace(/^@+/,'');
+function shut(){opened=false;rt.textContent='Both';rt.style.color='';rp.textContent=clean()?'You’re from both endings until you open it.':'Type a name first.';sh.disabled=true;$('open').disabled=!clean()}
+who.addEventListener('input',shut);
+$('open').addEventListener('click',()=>{const h=clean().toLowerCase();if(!h)return;let x=2166136261;for(const c of h)x=Math.imul(x^c.codePointAt(0),16777619);x^=x>>>15;x=Math.imul(x,2246822507);x^=x>>>13;team=(x>>>7)&1;opened=true;
+ rt.textContent=team?'The machine wins':'The math wins';rt.style.color=team?'var(--gr)':'var(--or)';
+ rp.textContent=team?'You’re from the ending where the locks fail. You saw it coming, and you still showed up.':'You’re from the ending where the locks hold. You changed yours before anyone asked.';sh.disabled=false});
+async function copy(b,text,done){const was=b.dataset.l||(b.dataset.l=b.textContent);let ok=true;try{await navigator.clipboard.writeText(text)}catch(e){const a=document.createElement('textarea');a.value=text;a.style.cssText='position:fixed;opacity:0';document.body.append(a);a.select();try{ok=document.execCommand('copy')}catch(_){ok=false}a.remove()}
+ b.textContent=ok?done:'Copy blocked';setTimeout(()=>b.textContent=was,1800)}
+sh.addEventListener('click',()=>copy(sh,`I opened the box. In my ending, ${team?'the machine wins':'the math wins'}.\n\nBoth endings have the same name: Quantum Bitcoin. $QBTC`,'Copied post'));
+document.querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',()=>copy(b,CA,'Copied')));
+// qubit lights
+const qc=$('qb');let qw=0;function qub(){const w=qc.clientWidth;if(w==qw)return;qw=w;const cols=w>900?145:w>560?58:50,rows=1450/cols,t=w/cols,p=Math.min(2,devicePixelRatio||1);qc.style.height=rows*t+'px';qc.width=w*p;qc.height=rows*t*p;const g=qc.getContext('2d');g.scale(p,p);
+ for(let i=0;i<1450;i++){const x=((i/rows|0)+.5)*t,y=(i%rows+.5)*t;g.beginPath();g.arc(x,y,t*.34,0,7);if(i<200){g.fillStyle=i<50?'#fff':'#fe8002';g.fill()}else{g.fillStyle='#0b5c39';g.fill()}}}
+const qo=new ResizeObserver(qub);qo.observe(qc);
+// contract
+$('ca').innerHTML=CA.match(/.{1,4}/g).map(s=>'<span>'+s+'</span>').join('');
+$('pa').addEventListener('input',e=>{const v=e.target.value.trim(),o=$('vd');o.className='';if(!v){o.textContent='Waiting for an address.';return}
+ if(v===CA){o.className='ok';o.textContent='Match. All 44 characters are the same.';return}o.className='bad';let i=0;while(i<v.length&&i<44&&v[i]===CA[i])i++;
+ if(i===v.length){o.textContent=`Incomplete. You pasted ${i} of 44 characters.`;return}
+ const k=document.createElement('mark');k.textContent=v[i];o.replaceChildren(`Different token. It stops matching at character ${i+1}: `+v.slice(Math.max(0,i-6),i),k,v.slice(i+1,i+12)+(v.length>i+12?'…':''))});
+}
+</script></body></html>

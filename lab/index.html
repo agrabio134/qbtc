@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>QBTC Lab</title>
+<meta name="description" content="Real keys on Bitcoin's curve, from 16-bit to full strength. Crack one and claim the bounty.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath d='M0 0h8v8H0z'/%3E%3Cpath fill='%23fe8002' d='M2 0h4v1h1v1h1v4H7v1H6v1H2V7H1V6H0V2h1V1h1z'/%3E%3Cpath fill='%23ececec' d='M3 1h1v1h1v1h1v1H5v1h1v1H5v1H3z'/%3E%3C/svg%3E">
+<style>
+@font-face{font-family:Michroma;src:url(michroma.woff2) format("woff2");font-display:block}
+@font-face{font-family:Host;src:url(host.woff2) format("woff2");font-weight:300 800;font-display:block}
+@font-face{font-family:Plex;src:url(plex.woff2) format("woff2");font-weight:400;font-display:swap}
+:root{color-scheme:dark;--k:#000;--pn:#06100b;--ln:#1b3226;--ink:#eef2ee;--dim:#a3b5a9;--or:#fe8002;--gr:#12c977;--red:#ff6a4d}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+body{margin:0;background:var(--k);color:var(--ink);font:17px/1.55 Host,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Michroma,"Arial Black",sans-serif;font-weight:400;margin:0;line-height:1.15;letter-spacing:-.03em;text-wrap:balance}
+h2{font-size:clamp(28px,3.4vw,46px)}h3{font-size:19px}
+p{margin:0}a{color:inherit;text-underline-offset:4px}
+.mono,code{font-family:Plex,ui-monospace,Menlo,Consolas,monospace;font-size:.92em}
+.in{max-width:1240px;margin:0 auto}
+.band{padding:clamp(56px,7vw,104px) max(5vw,16px);border-top:1px solid var(--ln)}
+.lead{max-width:64ch;margin-top:16px;color:#d7e0d9;font-size:18px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:8px 20px;border:1px solid var(--or);border-radius:4px;background:var(--or);color:#000;font:650 16px/1.2 Host,Arial,sans-serif;text-decoration:none;cursor:pointer}
+.btn:hover{background:#ffa13d;border-color:#ffa13d}.btn:active{transform:translateY(1px)}
+.btn.alt{background:transparent;color:var(--ink);border-color:#4d6a58}.btn.alt:hover{border-color:var(--ink)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:2px solid #fff;outline-offset:3px}
+input{width:100%;min-height:48px;padding:10px 14px;border:1px solid #4d6a58;border-radius:4px;background:#000;color:var(--ink);font:16px/1.3 Plex,ui-monospace,Menlo,monospace}
+label{display:block;margin:0 0 6px;font-size:15px;color:var(--dim)}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+.sample{font-size:14px;color:var(--dim)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style></head><body>
+<style>
+.nav{position:sticky;top:0;z-index:9;display:flex;align-items:center;gap:26px;height:64px;padding:0 max(2.5vw,16px);background:rgba(0,0,0,.92);border-bottom:1px solid var(--ln);backdrop-filter:blur(8px)}
+.nav .lg{font:400 18px/1 Michroma,sans-serif;text-decoration:none;margin-right:auto;display:flex;align-items:center;gap:10px}
+.nav .lg i{width:10px;height:10px;background:var(--gr);border-radius:50%;box-shadow:0 0 12px var(--gr)}
+.nav .l{text-decoration:none;font-size:15px;padding:10px 0;white-space:nowrap}.nav .l:hover{color:var(--or)}
+.nav .btn{min-height:40px;padding:6px 14px;font-size:15px}
+@media(max-width:980px){.nav .l{display:none}}
+</style>
+<header class="nav"><a class="lg" href="#top"><i></i>QBTC Lab</a>
+<a class="l" href="#key">Break the key</a><a class="l" href="#qday">Q-Day forecast</a><a class="l" href="#exposed">Am I exposed?</a><a class="l" href="#rules">How claims work</a>
+<a class="btn alt" href="https://quantum-bitcoin-qbtc.vercel.app">Quantum Bitcoin site</a></header>
+<main id="top">
+<style>
+.hero{position:relative;height:calc(100svh - 64px);min-height:600px;max-height:920px;background:radial-gradient(ellipse at 60% 45%,#062114,#000 70%)}
+#field{position:absolute;inset:0;width:100%;height:100%}
+.hx{position:absolute;left:max(2.5vw,16px);bottom:36px;max-width:min(600px,44vw)}
+.hx h1{font-size:clamp(46px,5.6vw,92px);line-height:.98;letter-spacing:-.05em;text-shadow:0 0 30px #000}
+.hx p{margin:18px 0 24px;font-size:clamp(17px,1.5vw,20px);line-height:1.45;max-width:36em;text-shadow:0 0 14px #000}
+.ro{position:absolute;left:max(2.5vw,16px);top:28px;width:310px;background:rgba(0,0,0,.78);border:1px solid var(--ln);border-radius:6px;padding:16px 18px;font:14px/1.6 Plex,ui-monospace,monospace}
+.ro b{font-weight:400;color:var(--dim)}
+.ro div{display:flex;justify-content:space-between;gap:12px;white-space:nowrap}
+.ro .t{font:400 13px/1.3 Host,sans-serif;color:var(--dim);margin-bottom:8px;white-space:normal;display:block}
+#rk{color:var(--or);font-size:22px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:1px}
+@media(max-width:1099px){.hero{height:auto;max-height:none;min-height:0;display:flex;flex-direction:column}
+#field{position:relative;height:min(92vw,460px)}.hx{position:static;max-width:none;padding:8px 16px 0}.hx h1{font-size:clamp(42px,12vw,68px)}
+.ro{position:static;width:auto;margin:22px 16px 28px}}
+</style>
+<section class="hero" aria-label="Live attack on a small elliptic curve">
+<canvas id="field" role="img" aria-label="Every point of the curve y squared equals x cubed plus 7 over a small field, with a baby-step giant-step attack walking across it until it finds the secret key"></canvas>
+<div class="hx"><h1>Break the key</h1>
+<p>Real keys on Bitcoin’s own curve, from 16-bit toys to full strength. Crack one and its bounty is yours. The last key can only fall to a quantum computer.</p>
+<div class="row"><a class="btn" href="#key">Start with level 1</a><a class="btn alt" href="#qday">Forecast Q-Day</a></div></div>
+<div class="ro" aria-live="off"><span class="t">Live attack on y² = x³ + 7 over a 9-bit field. Every dot is a point on the curve.</span>
+<div><b>field size</b><span id="rp">487</span></div>
+<div><b><span class="dot" style="background:var(--or)"></span>baby steps</b><span id="rb">0</span></div>
+<div><b><span class="dot" style="background:var(--gr)"></span>giant steps</b><span id="rg">0</span></div>
+<div><b>secret key k</b><span id="rk">searching</span></div></div>
+</section>
+<style>
+.lad{margin-top:40px;border:1px solid var(--ln);border-radius:6px;overflow:hidden}
+.lh,.lr{display:grid;grid-template-columns:78px 92px minmax(0,1.5fr) minmax(0,1fr) 120px 150px 112px;gap:14px;align-items:center;padding:12px 18px}
+.lh{font-size:14px;color:var(--dim);background:var(--pn);border-bottom:1px solid var(--ln)}
+.lr{width:100%;border:0;border-bottom:1px solid var(--ln);background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;min-height:56px}
+.lr:last-child{border-bottom:0}.lr:hover{background:#07170f}.lr[aria-pressed=true]{background:#0b2216;box-shadow:inset 3px 0 0 var(--or)}
+.lr .n{font:16px Michroma,sans-serif}
+.bar{position:relative;height:10px;background:#0d1f16;border-radius:2px}.bar i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,var(--gr),var(--or));border-radius:2px}
+.wk{font:13px Plex,monospace;color:var(--dim);margin-top:5px;white-space:nowrap}
+.num{font-family:Plex,monospace;white-space:nowrap}
+.tag{display:inline-block;font-size:13px;padding:3px 9px;border-radius:20px;border:1px solid}
+.tag.p{color:var(--gr);border-color:#1d6a46}.tag.o{color:var(--or);border-color:#7a4310}.tag.c{color:#fff;border-color:#777}
+@media(max-width:980px){.lh{display:none}.lr{grid-template-columns:62px minmax(0,1fr) auto;gap:4px 12px;padding:14px 16px}
+.lr .n{grid-row:1/3}.lr .bx{grid-column:2/4}.lr .q,.lr .tm{display:none}.lr .sz{grid-column:2}.lr .st{grid-column:3;grid-row:1}.lr .bt{grid-column:3;grid-row:2;text-align:right}}
+.bench{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);margin-top:24px;border:1px solid var(--ln);border-radius:6px;background:var(--pn)}
+.bench>div{padding:clamp(18px,2.4vw,30px)}.bench>div+div{border-left:1px solid var(--ln)}
+.prm{margin-top:16px;font:14px/1.5 Plex,monospace}
+.prm div{display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;padding:7px 0;border-top:1px solid var(--ln)}
+.prm b{font-weight:400;color:var(--dim)}.prm span{overflow-wrap:anywhere}
+#pnote{margin-top:14px;font-size:15px;color:var(--dim)}
+.prog{height:8px;background:#0d1f16;border-radius:2px;margin:16px 0 8px;overflow:hidden}.prog i{display:block;height:100%;width:0;background:var(--or)}
+#log{font:14px/1.5 Plex,monospace;color:#cfe0d4;min-height:3em}
+.out{margin-top:14px;padding:14px 16px;border:1px solid var(--ln);border-radius:4px;min-height:64px;overflow-wrap:anywhere}
+.out.ok{border-color:var(--gr);background:#03281a}.out.bad{border-color:var(--red);background:#2b0b05}
+#post{white-space:pre-wrap;font:14px/1.5 Plex,monospace;margin:12px 0;padding:12px;background:#000;border:1px dashed #3b5a48;border-radius:4px;display:none}
+.f{margin-top:14px}
+@media(max-width:860px){.bench{grid-template-columns:minmax(0,1fr)}.bench>div+div{border-left:0;border-top:1px solid var(--ln)}}
+</style>
+<section class="band" id="key"><div class="in">
+<h2>Each level adds 8 bits and 16 times the work</h2>
+<p class="lead">Every key below sits on y² = x³ + 7, the curve Bitcoin uses, shrunk to a smaller field. Your browser cracks the first three in seconds. The bounty levels need real code, and the last one needs Shor’s algorithm on a quantum computer.</p>
+<div class="lad" role="group" aria-label="Key levels"><div class="lh"><span>Level</span><span>Key size</span><span>Classical work</span><span>In your browser</span><span>Logical qubits</span><span>Bounty</span><span>Status</span></div><div id="rows"></div></div>
+<p class="sample" style="margin-top:10px">Bounties are sample amounts until the team funds the prize wallet and posts the final figures. Qubit counts use the textbook Shor circuit (Roetteler et al., 2017: 9n + 2⌈log₂n⌉ + 10).</p>
+<div class="bench">
+<div><h3 id="bt">Level 1</h3><div class="prm" id="prm"></div><p id="pnote"></p></div>
+<div id="act"></div>
+</div></div></section>
+<style>
+#qday{background:var(--pn)}
+.trk{position:relative;margin:56px 0 0;height:150px}
+.trk .ln{position:absolute;left:0;right:0;top:66px;height:14px;background:#0d2318;border-radius:3px}
+.trk .fill{position:absolute;left:0;top:66px;height:14px;background:var(--or);border-radius:3px;box-shadow:0 0 18px rgba(254,128,2,.5)}
+.mk{position:absolute;top:58px;width:2px;height:30px;background:#fff}
+.mk.g{background:var(--gr)}
+.lg2{display:none;margin-top:8px;font-size:15px}.lg2 div{display:grid;grid-template-columns:70px minmax(0,1fr);gap:12px;padding:8px 0;border-top:1px solid var(--ln)}.lg2 b{font:400 17px Michroma,sans-serif}
+.lb{position:absolute;width:190px;font-size:14px;line-height:1.35}
+.lb b{display:block;font:400 22px/1.2 Michroma,sans-serif}
+.lb.up{bottom:96px}.lb.dn{top:96px}.lb.r{text-align:right}
+.ax{position:absolute;top:84px;font:12px Plex,monospace;color:var(--dim);transform:translateX(-50%)}
+.fc{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:clamp(28px,4vw,56px);margin-top:72px}
+.ms{padding:14px 0;border-top:1px solid var(--ln)}
+.ms .hd{display:flex;justify-content:space-between;gap:16px;align-items:baseline}
+.ms .yr{font:400 22px Michroma,sans-serif;color:var(--or);white-space:nowrap}
+input[type=range]{appearance:none;-webkit-appearance:none;padding:0;border:0;min-height:40px;background:linear-gradient(var(--ln),var(--ln)) center/100% 4px no-repeat;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:var(--or);border:3px solid #000;box-shadow:0 0 0 1px var(--or)}
+input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--or);border:3px solid #000}
+.yrs{display:flex;justify-content:space-between;font:12px Plex,monospace;color:var(--dim)}
+.card{border:1px solid var(--ln);border-radius:6px;background:#000;padding:22px;align-self:start;position:sticky;top:88px}
+#fpost{white-space:pre-wrap;font:14px/1.6 Plex,monospace;margin:14px 0 18px}
+@media(max-width:860px){.fc{grid-template-columns:minmax(0,1fr)}.card{position:static}.lb{display:none}.trk{height:100px;margin-top:24px}.trk .ln,.trk .fill{top:30px}.mk{top:22px}.ax{top:48px}.lg2{display:block}.fc{margin-top:40px}}
+</style>
+<section class="band" id="qday"><div class="in">
+<h2>The record is 70 logical qubits. Breaking Bitcoin takes about 1,450.</h2>
+<p class="lead">Logical qubits are the error-corrected kind an attack needs. The orange bar is how far machines have come, on a log scale. Call when each milestone will fall, post it, and the closest calls win.</p>
+<div class="trk" id="trk" role="img" aria-label="Log scale from 1 to 3,000 logical qubits: record 70 today, IBM targets 200 in 2029 and 2,000 after 2033, about 1,450 needed to break a Bitcoin key"></div>
+<div class="lg2" id="lg2"></div>
+<div class="fc"><div id="ms"></div>
+<div class="card"><h3>Your forecast</h3><p id="fpost" aria-live="polite"></p><button class="btn" id="fcopy">Copy my forecast post</button>
+<p class="sample" style="margin-top:14px">Post it on X with #QBTCForecast. Your first post counts, and its timestamp is your proof. When a milestone hits, the closest year wins that round. Prizes are set by the team.</p></div></div>
+<p class="sample" style="margin-top:36px">Sources: IBM and the University of Chicago’s 70-logical-qubit run (July 2026); IBM’s roadmap for Starling (200, 2029) and Blue Jay (2,000, 2033 and later); Google Quantum AI’s March 2026 estimate of up to 1,450 to break a Bitcoin key. Checked 12 December 2026.</p>
+</div></section>
+<style>
+.ex{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(28px,4vw,64px);margin-top:36px;align-items:start}
+.vd{border:1px solid var(--ln);border-radius:6px;padding:24px;min-height:240px;background:var(--pn)}
+.vd h3{font-size:24px;margin-bottom:10px}.vd.hi{border-color:var(--red)}.vd.hi h3{color:var(--red)}.vd.md{border-color:var(--or)}.vd.md h3{color:var(--or)}.vd.lo{border-color:var(--gr)}.vd.lo h3{color:var(--gr)}
+.vd p+p{margin-top:10px}.vd .mono{color:var(--dim)}
+.types{margin-top:22px;font-size:15px}
+.types div{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;padding:9px 0;border-top:1px solid var(--ln)}
+@media(max-width:860px){.ex{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="exposed"><div class="in">
+<h2>Is your public key already showing?</h2>
+<p class="lead">A quantum attack starts from a public key. Many Bitcoin addresses keep it hidden until you spend. Paste a Bitcoin or Solana address to see where yours stands. Nothing is stored, and you never connect a wallet.</p>
+<div class="ex"><div><label for="adr">Bitcoin or Solana address</label><input id="adr" autocomplete="off" spellcheck="false" placeholder="bc1…, 1…, 3… or a Solana address">
+<div class="row" style="margin-top:12px"><button class="btn" id="chk">Check address</button><button class="btn alt" id="exq">Try the QBTC address</button></div>
+<div class="types"><div><span class="mono">1… 3… bc1q…</span><span>Key hidden until the address spends.</span></div><div><span class="mono">bc1p…</span><span>Taproot. The key is inside the address itself.</span></div><div><span class="mono">Solana</span><span>Every address is a public key.</span></div></div></div>
+<div class="vd" id="vd" aria-live="polite"><h3>Waiting for an address</h3><p>For Bitcoin, the check reads the address’s public history from mempool.space. For Solana, the format alone answers it.</p></div></div>
+</div></section>
+<style>
+#rules{background:var(--pn)}
+.steps{list-style:none;padding:0;margin:40px 0 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px}
+.steps li{border-top:2px solid var(--or);padding-top:16px}
+.steps .s{font:400 30px Michroma,sans-serif;color:var(--or);display:block;margin-bottom:8px}
+.rl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px 56px;margin-top:48px}
+.rl p{padding-left:18px;border-left:1px solid var(--ln)}
+@media(max-width:860px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}.rl{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){.steps{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="rules"><div class="in">
+<h2>Your answer stays secret until you’ve won</h2>
+<ol class="steps">
+<li><span class="s">1</span>Crack a key with any method you like. You’re looking for the number k where k × G = Q.</li>
+<li><span class="s">2</span>Paste k and your Solana wallet into that level. The page checks the math in your browser.</li>
+<li><span class="s">3</span>Post the claim code it gives you on X. The code proves you had the answer without showing it.</li>
+<li><span class="s">4</span>The earliest valid post wins. Send k to the team privately when they ask, and the bounty is paid to your wallet.</li></ol>
+<div class="rl">
+<p>Bounties are paid from a team wallet, in fixed amounts posted on this page. Nobody has to buy or hold QBTC to play.</p>
+<p>Copying someone’s claim code doesn’t work. The code is tied to the wallet in the post and checked against the answer.</p>
+<p>The levels are hard by design, not by trick. They use the same curve as Bitcoin and an honest random key.</p>
+<p>Games and prizes have rules in some countries. Check yours before you take part. Nothing here is financial advice.</p></div>
+</div></section>
+</main>
+<style>
+footer{border-top:1px solid var(--ln);padding:48px max(5vw,16px)}
+footer .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:24px 56px;align-items:end}
+footer p{font-size:15px;color:var(--dim)}
+@media(max-width:760px){footer .in{grid-template-columns:minmax(0,1fr)}}
+</style>
+<footer><div class="in"><div><h2 style="font-size:28px">QBTC Lab</h2><div class="row" style="margin-top:18px"><a class="btn" href="https://quantum-bitcoin-qbtc.vercel.app">Back to Quantum Bitcoin</a><a class="btn alt" href="https://pump.fun/coin/GuLhPtVevAzZqAMAGGU8JpeeykNBFBnGc1Cd4ejaETCH" target="_blank" rel="noopener">QBTC on pump.fun</a></div></div>
+<p>QBTC is a meme coin on Solana. It isn’t Bitcoin and doesn’t protect anything from quantum computers. The Lab is for learning and play. Meme coins often go to zero, so never put in money you can’t lose.</p></div></footer>
+<script>
+{
+const $=i=>document.getElementById(i),calm=matchMedia('(prefers-reduced-motion:reduce)').matches,CA='GuLhPtVevAzZqAMAGGU8JpeeykNBFBnGc1Cd4ejaETCH',LAB='qbtc-lab.vercel.app';
+const LV=[{"bits":16,"p":"0xe84b","N":"0xe70d","G":["0x8ce2","0x75f7"],"Q":["0x3e22","0x809e"]},{"bits":24,"p":"0x963c7f","N":"0x9626f5","G":["0x53de23","0x689419"],"Q":["0x27a9d2","0x15345"]},{"bits":32,"p":"0x8b4eb0eb","N":"0x8b4e1d97","G":["0x5296090e","0x7e751607"],"Q":["0x6a526bc0","0x33210ed3"]},{"bits":48,"p":"0x927ad7eab317","N":"0x927ad8da5e15","G":["0x17ddd7f172a4","0x7b4d79a545c1"],"Q":["0x848d01eb4db5","0x7ad2546848b7"]},{"bits":64,"p":"0xe89d5edea3145d73","N":"0xe89d5ede4fe1b625","G":["0x6d0a1f10d64dbc29","0x7638cbc9d2965d41"],"Q":["0x3e786701941de177","0x74dfef8b876d1d79"]},{"bits":80,"p":"0xe87521a917d98a60aea7","N":"0xe87521a915ff5fe8ec03","G":["0x6ec415c90f1668cdd180","0x7e2835d11abee42c04e"],"Q":["0x4aec8cb17a33f2dd89af","0x8c801229a30cbfbdd164"]},{"bits":96,"p":"0xc39aa37e646959ff8ce9facf","N":"0xc39aa37e6469d32548877f0d","G":["0x9209b0d0630846b0e6095389","0x18388e7d031d1612f54a201f"],"Q":["0xdb528cecf0c5dc5ac05e567","0x73327ee89f4724493cd4fbac"]},{"bits":256,"p":"0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffefffffc2f","N":"0xfffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141","G":["0x79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798","0x483ada7726a3c4655da4fbfc0e1108a8fd17b448a68554199c47d08ffb10d4b8"],"Q":["0x3c5a3dc503349a60c5a37a060b461bd98a29d071cf26e3a10d1be0e74b79a356","0x611e305fa688eea9860c4877e4b8883b1f954180f75f52d5b4938ec81961116"]}].map(l=>({bits:l.bits,p:BigInt(l.p),N:BigInt(l.N),G:l.G.map(BigInt),Q:l.Q.map(BigInt)}));
+const BOUNTY={48:'100,000 QBTC',64:'500,000 QBTC',80:'2,000,000 QBTC',96:'10,000,000 QBTC',256:'50,000,000 QBTC'};
+// elliptic curve y^2 = x^3 + 7, affine, BigInt
+const md=(a,p)=>{a%=p;return a<0n?a+p:a};
+function inv(a,p){let[r0,r1,s0,s1]=[md(a,p),p,1n,0n];while(r1){const q=r0/r1;[r0,r1]=[r1,r0-q*r1];[s0,s1]=[s1,s0-q*s1]}return md(s0,p)}
+function add(P,Q,p){if(!P)return Q;if(!Q)return P;if(P[0]===Q[0]&&md(P[1]+Q[1],p)===0n)return null;
+ const l=P[0]===Q[0]&&P[1]===Q[1]?md(3n*P[0]*P[0]*inv(2n*P[1],p),p):md((Q[1]-P[1])*inv(Q[0]-P[0],p),p);const x=md(l*l-P[0]-Q[0],p);return[x,md(l*(P[0]-x)-P[1],p)]}
+function mul(k,P,p){let R=null;while(k>0n){if(k&1n)R=add(R,P,p);P=add(P,P,p);k>>=1n}return R}
+const neg=(P,p)=>P&&[P[0],md(-P[1],p)];
+const fmt=n=>Number(n).toLocaleString('en-US');
+const pw=n=>{const s=String(n),m=Number(s.slice(0,3))/100;return m.toFixed(1)+'×10'+[...String(s.length-1)].map(d=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[d]).join('')};
+function dur(s){if(s<1)return'under a second';const u=[['year',31557600],['day',86400],['hour',3600],['minute',60],['second',1]];
+ if(s>31557600*1.38e10)return pw(Math.round(s/31557600/1.38e10))+' × the age of the universe';
+ for(const[n,v]of u)if(s>=v){const x=s/v;return(x>=1e6?pw(Math.round(x)):x>=100?fmt(Math.round(x)):x.toFixed(x<10?1:0))+' '+n+(x>=1.05?'s':'')}}
+const qubits=n=>9*n+2*Math.ceil(Math.log2(n))+10;
+// measure this browser's speed on the 64-bit curve
+let rate=2e5;{const L=LV[4];let P=L.G,R=L.Q;const t=performance.now();for(let i=0;i<1500;i++)R=add(R,P,L.p);rate=1500/Math.max(1,performance.now()-t)*1000}
+const work=L=>Math.sqrt(Math.PI*Number(L.N)/4);
+// ladder
+let sel=0;
+function rows(){const mx=Math.log2(work(LV[7]));$('rows').innerHTML=LV.map((L,i)=>{const w=work(L),pr=i<3,can=L.bits==256;
+ return`<button class="lr" data-i="${i}" aria-pressed="${i==sel}"><span class="n">${i+1}</span><span class="sz num">${L.bits}-bit</span>
+ <span class="bx"><span class="bar"><i style="width:${(Math.log2(w)/mx*100).toFixed(1)}%"></i></span><span class="wk">about 2^${Math.round(Math.log2(w))} curve steps</span></span>
+ <span class="tm">${dur(w/rate)}</span><span class="q num">${fmt(qubits(L.bits))}</span>
+ <span class="bt num">${pr?'None':BOUNTY[L.bits]}</span><span class="st"><span class="tag ${pr?'p':can?'c':'o'}">${pr?'Practice':can?'Canary':'Open'}</span></span></button>`}).join('');
+ document.querySelectorAll('.lr').forEach(b=>b.addEventListener('click',()=>{sel=+b.dataset.i;rows();bench()}))}
+const hx=v=>'0x'+v.toString(16);
+async function sha(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+const B58='123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+function b58len(s){let n=0n;for(const c of s){const i=B58.indexOf(c);if(i<0)return-1;n=n*58n+BigInt(i)}let z=0;for(const c of s){if(c!=='1')break;z++}let l=0;while(n>0n){n>>=8n;l++}return l+z}
+let run=0;
+function bench(){const L=LV[sel],pr=sel<3,can=L.bits==256;run++;
+ $('bt').textContent=`Level ${sel+1}: ${L.bits}-bit ${pr?'practice key':can?'canary':'bounty key'}`;
+ $('prm').innerHTML=[['p',hx(L.p)],['N',hx(L.N)],['G',`(${hx(L.G[0])}, ${hx(L.G[1])})`],['Q',`(${hx(L.Q[0])}, ${hx(L.Q[1])})`]].map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join('');
+ $('pnote').textContent=can?'This is full-size secp256k1, the exact curve and generator Bitcoin uses. Only a large quantum computer running Shor’s algorithm could find k. If anyone ever claims it, Q-Day has arrived.':`Find k with k × G = Q. p is the field size, N the number of points G generates. Expected classical work is about ${fmt(Math.round(work(L)))} curve steps.`;
+ const a=$('act');
+ if(pr){a.innerHTML=`<h3>Run the attack here</h3><p style="margin-top:10px;color:#d7e0d9">Baby-step giant-step: store √N steps of G, then jump from Q in strides of √N until two land on the same point.</p>
+ <div class="prog"><i id="pg"></i></div><p id="log">Ready.</p><div class="row" style="margin-top:12px"><button class="btn" id="go">Crack level ${sel+1}</button></div>`;$('go').onclick=()=>crack(L);return}
+ a.innerHTML=`<h3>${can?'Claim the canary':'Submit your answer'}</h3>
+ <div class="f"><label for="kk">Your k (decimal or 0x hex)</label><input id="kk" autocomplete="off" spellcheck="false"></div>
+ <div class="f"><label for="ww">Solana wallet for the bounty</label><input id="ww" autocomplete="off" spellcheck="false"></div>
+ <div class="row" style="margin-top:14px"><button class="btn" id="ck">Check my answer</button></div>
+ <p class="out" id="ot">The check runs in your browser. Nothing is sent anywhere.</p><p id="post"></p><button class="btn alt" id="pc" style="display:none">Copy claim post</button>`;
+ $('ck').onclick=async()=>{const o=$('ot'),ps=$('post'),pc=$('pc');o.className='out';ps.style.display=pc.style.display='none';let k;
+  try{k=BigInt($('kk').value.trim())}catch(e){o.className='out bad';o.textContent='That isn’t a whole number. Use digits, or hex starting with 0x.';return}
+  const w=$('ww').value.trim();if(b58len(w)!==32){o.className='out bad';o.textContent='That doesn’t look like a Solana wallet address. Check it and try again.';return}
+  const R=mul(md(k,L.N),L.G,L.p);if(!R||R[0]!==L.Q[0]||R[1]!==L.Q[1]){o.className='out bad';o.textContent='Not this one. k × G doesn’t land on Q.';return}
+  let code;try{code=(await sha(`QBTC-LAB|${L.bits}|${md(k,L.N)}|${w}`)).slice(0,32)}catch(e){o.className='out bad';o.textContent='Your browser blocked the hash function. Open the page over https and try again.';return}
+  o.className='out ok';o.textContent='Correct. k × G = Q. Post your claim code now: the earliest valid post wins. Don’t share k publicly.';
+  ps.textContent=`I cracked level ${sel+1} (${L.bits}-bit) of QBTC Lab.\nClaim code: ${code}\nWallet: ${w}\n\n${LAB} $QBTC`;ps.style.display=pc.style.display='block';pc.onclick=()=>copy(pc,ps.textContent,'Copied')}}
+async function crack(L){const id=++run,g=$('go'),lg=$('log'),pg=$('pg');g.disabled=true;const t0=performance.now();
+ const m=BigInt(Math.ceil(Math.sqrt(Number(L.N))))+1n,tab=new Map();let P=null,st=0;
+ const yieldNow=()=>new Promise(r=>setTimeout(r,0));
+ for(let j=0n;j<m;j++){tab.set(P?P[0]:-1n,j);P=add(P,L.G,L.p);st++;if(st%4000===0){if(id!==run)return;pg.style.width=(Number(j)/Number(m)*50).toFixed(1)+'%';lg.textContent=`Baby steps: ${fmt(st)} stored`;await yieldNow()}}
+ const S=neg(mul(m,L.G,L.p),L.p);let R=L.Q;
+ for(let i=0n;i<=m;i++){const key=R?R[0]:-1n;if(tab.has(key)){const j=tab.get(key);for(const k of[md(i*m+j,L.N),md(i*m-j,L.N)]){const T=mul(k,L.G,L.p);if(T&&T[0]===L.Q[0]&&T[1]===L.Q[1]){
+  const s=(performance.now()-t0)/1000;pg.style.width='100%';lg.innerHTML=`Found k = <span style="color:var(--or)">${k}</span> in ${s.toFixed(2)} s, ${fmt(st)} steps. Check: k × G = Q.`;g.disabled=false;g.textContent='Run it again';return}}}
+  R=add(R,S,L.p);st++;if(st%4000===0){if(id!==run)return;pg.style.width=(50+Number(i)/Number(m)*50).toFixed(1)+'%';lg.textContent=`Giant steps: ${fmt(st)} total`;await yieldNow()}}
+ lg.textContent='No collision found.';g.disabled=false}
+async function copy(b,text,done){const was=b.dataset.l||(b.dataset.l=b.textContent);let ok=true;try{await navigator.clipboard.writeText(text)}catch(e){const a=document.createElement('textarea');a.value=text;a.style.cssText='position:fixed;opacity:0';document.body.append(a);a.select();try{ok=document.execCommand('copy')}catch(_){ok=false}a.remove()}
+ b.textContent=ok?done:'Copy blocked';setTimeout(()=>b.textContent=was,1800)}
+rows();bench();
+// hero: the whole curve over F_487, with a live baby-step giant-step attack
+{const c=$('field'),p=487n,pts=[];for(let x=0n;x<p;x++){const r=md(x*x*x+7n,p);if(r===0n){pts.push([x,0n]);continue}const y=(()=>{let b=r,e=(p+1n)/4n,o=1n;while(e){if(e&1n)o=o*b%p;b=b*b%p;e>>=1n}return o})();if(y*y%p===r){pts.push([x,y],[x,p-y])}}
+ let G=pts[37],ord=1;{let P=G;while(P){P=add(P,G,p);ord++}}
+ const m=Math.ceil(Math.sqrt(ord));let g,W,H,ox,oy,s,anim=0;
+ const XY=P=>[ox+Number(P[0])*s,oy+(486-Number(P[1]))*s];
+ function size(){const d=Math.min(2,devicePixelRatio||1);W=c.clientWidth;H=c.clientHeight;c.width=W*d;c.height=H*d;g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);
+  const narrow=W<1100;const side=narrow?Math.min(W,H)-28:Math.min(H-70,W-Math.max(640,W*.46));s=side/487;ox=narrow?(W-side)/2:W-side-Math.max(W*.04,24);oy=narrow?14:(H-side)/2}
+ function base(){g.fillStyle='rgba(0,0,0,1)';g.fillRect(0,0,W,H);g.strokeStyle='rgba(18,201,119,.09)';g.lineWidth=1;g.strokeRect(ox-.5,oy-.5,487*s+1,487*s+1);
+  g.fillStyle='rgba(18,201,119,.78)';const r=Math.max(1.7,s*1.5);for(const P of pts){const[x,y]=XY(P);g.fillRect(x-r/2,y-r/2,r,r)}}
+ const dot=(P,col,r)=>{const[x,y]=XY(P);g.fillStyle=col;g.beginPath();g.arc(x,y,r,0,7);g.fill()};
+ const line=(A,B,col)=>{const[a,b]=XY(A),[e,f]=XY(B);g.strokeStyle=col;g.lineWidth=1;g.beginPath();g.moveTo(a,b);g.lineTo(e,f);g.stroke()};
+ function round(){const k=BigInt(2+Math.floor(Math.random()*(ord-3))),Q=mul(k,G,p),tab=new Map(),S=neg(mul(BigInt(m),G,p),p);
+  const steps=[];let P=G;for(let j=1;j<m;j++){steps.push(['b',P,j]);P=add(P,G,p)}let R=Q;
+  for(let i=0;i<=m;i++){steps.push(['g',R,i]);R=add(R,S,p)}return{k,Q,steps}}
+ let cur,idx,prev,tab,found,hold;
+ function start(){cur=round();idx=0;prev={};tab=new Map();found=null;hold=0;base();dot(G,'#fff',5);dot(cur.Q,'#ff6a4d',6);$('rb').textContent='0';$('rg').textContent='0';$('rk').textContent='searching'}
+ function step(){if(found){if(++hold>55)start();return}
+  const[t,P,n]=cur.steps[idx++]||[];if(!t){start();return}
+  if(t=='b'){if(P){tab.set(String(P[0])+','+String(P[1]),n);if(prev.b)line(prev.b,P,'rgba(254,128,2,.28)');dot(P,'#fe8002',3.6);prev.b=P}$('rb').textContent=n}
+  else{if(P){if(prev.g)line(prev.g,P,'rgba(125,255,191,.45)');dot(P,'#7dffbf',3.6);prev.g=P;const j=tab.get(String(P[0])+','+String(P[1]));
+   if(j!==undefined||(P[0]===G[0]&&P[1]===G[1])){found=1;const[x,y]=XY(P);g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.arc(x,y,11,0,7);g.stroke();$('rk').textContent=String(cur.k)}}$('rg').textContent=n+1}}
+ function loop(){step();if(!calm)anim=setTimeout(loop,found?40:70)}
+ size();start();if(calm){while(!found&&idx<cur.steps.length)step()}else loop();
+ let lw=0;const ro=new ResizeObserver(()=>{if(c.clientWidth===lw)return;lw=c.clientWidth;size();start()});ro.observe(c)}
+// Q-Day track
+{const t=$('trk'),X=v=>(Math.log10(v)/Math.log10(3000)*100).toFixed(2)+'%';
+ t.innerHTML=`<div class="ln"></div><div class="fill" style="width:${X(70)}"></div>`+[1,10,100,1000].map(v=>`<span class="ax" style="left:${X(v)}">${fmt(v)}</span>`).join('')+
+ [[70,'Record today','IBM and UChicago, July 2026','dn',0],[200,'Starling target','IBM, 2029','up',0],[1450,'Breaks a Bitcoin key','Google estimate, March 2026','dn',1],[2000,'Blue Jay target','IBM, 2033 and later','up',1]]
+ .map(([v,a,b,pos,r],_,A)=>(_==0&&($('lg2').innerHTML=A.map(([v,a,b])=>`<div><b style="color:${v>70?'var(--gr)':'var(--or)'}">${fmt(v)}</b><span>${a}. <span style="color:var(--dim)">${b}</span></span></div>`).join('')),'')+`<span class="mk ${v>70?'g':''}" style="left:${X(v)}"></span><span class="lb ${pos} ${r?'r':''}" style="${r?'right:'+(100-parseFloat(X(v))).toFixed(2)+'%;margin-right:-1px':'left:'+X(v)}"><b>${fmt(v)}</b>${a}<br><span style="color:var(--dim)">${b}</span></span>`).join('')}
+// forecast
+const MS=[['100 logical qubits in one machine','Today’s record is 70.',2028],['200 logical qubits','IBM’s target for 2029.',2029],['About 1,450 logical qubits','Enough to break a Bitcoin key.',2033],['Someone claims the canary','A real Bitcoin-size key falls.',2035]];
+const Y0=2027,Y1=2041,yr=v=>v>=Y1?'After 2040':String(v);
+$('ms').innerHTML=MS.map(([a,b,d],i)=>`<div class="ms"><div class="hd"><div><label for="m${i}" style="color:var(--ink);font-size:17px;margin:0">${a}</label><span style="color:var(--dim);font-size:15px">${b}</span></div><span class="yr" id="y${i}">${d}</span></div>
+<input type="range" id="m${i}" min="${Y0}" max="${Y1}" value="${d}"><div class="yrs"><span>2027</span><span>2034</span><span>After 2040</span></div></div>`).join('');
+function fc(e){const v=MS.map((_,i)=>+$('m'+i).value);const at=e?+e.target.id.slice(1):-1;
+ for(let i=1;i<4;i++)if(v[i]<v[i-1]){if(i<=at){v[i-1]=v[i];$('m'+(i-1)).value=v[i]}else{v[i]=v[i-1];$('m'+i).value=v[i]}}
+ for(let i=2;i>=0;i--)if(v[i]>v[i+1]){v[i]=v[i+1];$('m'+i).value=v[i]}
+ v.forEach((x,i)=>{$('y'+i).textContent=yr(x);$('m'+i).setAttribute('aria-valuetext',yr(x))});
+ $('fpost').textContent=`My Q-Day forecast:\n100 logical qubits: ${yr(v[0])}\n200 logical qubits: ${yr(v[1])}\n1,450, enough to break Bitcoin: ${yr(v[2])}\nCanary key claimed: ${yr(v[3])}\n\n${LAB} #QBTCForecast $QBTC`}
+MS.forEach((_,i)=>$('m'+i).addEventListener('input',fc));fc();$('fcopy').onclick=e=>copy(e.currentTarget,$('fpost').textContent,'Copied');
+// exposure check
+function say(cls,h,ps){const v=$('vd');v.className='vd '+cls;v.replaceChildren();const a=document.createElement('h3');a.textContent=h;v.append(a);for(const t of ps){const p=document.createElement('p');p.textContent=t;v.append(p)}}
+const sats=n=>(n/1e8).toLocaleString('en-US',{maximumFractionDigits:8})+' BTC';
+async function check(){const a=$('adr').value.trim();if(!a){say('','Waiting for an address',['Paste a Bitcoin or Solana address above.']);return}
+ const tap=/^bc1p[02-9ac-hj-np-z]{58}$/.test(a),seg=/^bc1q[02-9ac-hj-np-z]{38}([02-9ac-hj-np-z]{20})?$/.test(a),leg=/^[13][1-9A-HJ-NP-Za-km-z]{25,34}$/.test(a);
+ if(!tap&&!seg&&!leg){if(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(a)&&b58len(a)===32){say('hi','Exposed by design',['Every Solana address is an ed25519 public key, so it is visible from day one. That includes every QBTC holder. A big enough quantum computer could work out the private key behind it.','There’s nothing to fix on your side yet. Solana is testing quantum-resistant signatures, and moving to them will need a network upgrade.']);return}
+  say('','That isn’t an address we recognise',['Check for a missing or extra character. Bitcoin addresses start with 1, 3 or bc1. Solana addresses are 32 to 44 characters.']);return}
+ say('','Checking…',['Reading this address’s public history from mempool.space.']);let d=null;
+ try{const r=await fetch('https://mempool.space/api/address/'+encodeURIComponent(a));if(r.ok)d=(await r.json()).chain_stats}catch(e){}
+ const bal=d?d.funded_txo_sum-d.spent_txo_sum:0,note=d?[]:['We couldn’t reach mempool.space, so this answer comes from the address type alone.'];
+ if(tap){say('hi','Exposed now',['This is a Taproot address. Its public key is written into the address itself, so it has been visible since the first coin arrived.',...(d?['It holds '+sats(bal)+'.']:[]),'If you want quantum safety later, plan to move to a quantum-resistant address type once Bitcoin adds one.',...note]);return}
+ if(!d){say('md','Hidden until it spends',['This address type keeps the public key hidden behind a hash until the first time it spends. After that, the key is on the chain for good.',...note]);return}
+ if(d.tx_count===0){say('lo','Unused',['Nothing has been sent to this address yet, so there is nothing to expose.']);return}
+ if(d.spent_txo_count>0&&bal>0){say('hi','Exposed: spent before and still holding coins',['This address has spent at least once, which put its public key on the chain, and it still holds '+sats(bal)+'.','Move the remaining coins to a fresh address you have never spent from.']);return}
+ if(d.spent_txo_count>0){say('md','Used and empty',['This address has spent, so its key is public, but it holds nothing now. Don’t send coins here again.']);return}
+ say('lo','Hidden for now',['This address has received coins but never spent, so its public key is still hidden. It holds '+sats(bal)+'.','When you do spend, send everything in one go and put the change in a fresh address.'])}
+$('chk').onclick=check;$('adr').addEventListener('keydown',e=>{if(e.key==='Enter')check()});$('exq').onclick=()=>{$('adr').value=CA;check()};
+}
+</script></body></html>

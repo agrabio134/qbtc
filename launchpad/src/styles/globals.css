@@ -1,0 +1,137 @@
+@font-face{font-family:Michroma;src:url(/fonts/michroma.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Host;src:url(/fonts/host.woff2) format("woff2");font-weight:300 800;font-display:swap}
+@font-face{font-family:Plex;src:url(/fonts/plex.woff2) format("woff2");font-display:swap}
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * Theme tokens
+ *
+ * All values are RGB triplets so Tailwind can apply alpha modifiers,
+ * e.g. `bg-primary/10` -> rgb(var(--primary) / 0.1).
+ *
+ * The `neutral` and `primary` scales are *inverted* between themes:
+ * in dark mode, `neutral-950` is the darkest surface; in light mode it is
+ * the lightest. This lets every component keep a single set of classes
+ * (e.g. `bg-neutral-900 text-neutral-200`) and remain readable in both themes.
+ */
+:root {
+  color-scheme: dark;
+  --background: 0 0 0;
+  --foreground: 238 242 238;
+  --neutral-50: 248 250 248;
+  --neutral-100: 238 242 238;
+  --neutral-200: 226 233 228;
+  --neutral-300: 205 216 208;
+  --neutral-400: 163 181 169;
+  --neutral-500: 115 138 123;
+  --neutral-600: 72 94 80;
+  --neutral-700: 40 61 48;
+  --neutral-750: 31 48 38;
+  --neutral-800: 24 38 30;
+  --neutral-850: 18 29 23;
+  --neutral-900: 13 21 17;
+  --neutral-925: 9 15 12;
+  --neutral-950: 6 10 8;
+  --primary: 254 128 2;
+  --primary-200: 255 170 90;
+  --primary-300: 255 158 61;
+  --primary-400: 200 101 6;
+  --primary-500: 130 66 8;
+  --primary-600: 88 45 8;
+  --primary-700: 54 29 8;
+  --primary-800: 36 20 7;
+  --primary-900: 24 14 6;
+  --primary-950: 0 0 0;
+  --emerald: 18 201 119;
+  --rose: 255 106 77;
+  --amber: 255 185 0;
+  --jupiter-plugin-primary: 254, 128, 2;
+  --jupiter-plugin-background: 6, 10, 8;
+  --jupiter-plugin-primaryText: 238, 242, 238;
+  --jupiter-plugin-warning: 255, 185, 0;
+  --jupiter-plugin-interactive: 24, 38, 30;
+  --jupiter-plugin-module: 9, 15, 12;
+}
+
+.dark {
+  color-scheme: dark;
+  --background: 0 0 0;
+  --foreground: 238 242 238;
+  --neutral-50: 248 250 248;
+  --neutral-100: 238 242 238;
+  --neutral-200: 226 233 228;
+  --neutral-300: 205 216 208;
+  --neutral-400: 163 181 169;
+  --neutral-500: 115 138 123;
+  --neutral-600: 72 94 80;
+  --neutral-700: 40 61 48;
+  --neutral-750: 31 48 38;
+  --neutral-800: 24 38 30;
+  --neutral-850: 18 29 23;
+  --neutral-900: 13 21 17;
+  --neutral-925: 9 15 12;
+  --neutral-950: 6 10 8;
+  --primary: 254 128 2;
+  --primary-200: 255 170 90;
+  --primary-300: 255 158 61;
+  --primary-400: 200 101 6;
+  --primary-500: 130 66 8;
+  --primary-600: 88 45 8;
+  --primary-700: 54 29 8;
+  --primary-800: 36 20 7;
+  --primary-900: 24 14 6;
+  --primary-950: 0 0 0;
+  --emerald: 18 201 119;
+  --rose: 255 106 77;
+  --amber: 255 185 0;
+  --jupiter-plugin-primary: 254, 128, 2;
+  --jupiter-plugin-background: 6, 10, 8;
+  --jupiter-plugin-primaryText: 238, 242, 238;
+  --jupiter-plugin-warning: 255, 185, 0;
+  --jupiter-plugin-interactive: 24, 38, 30;
+  --jupiter-plugin-module: 9, 15, 12;
+}
+
+body {
+  background: rgb(var(--background));
+  color: rgb(var(--foreground));
+  font-family:
+    Host,
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    'Helvetica Neue',
+    Arial,
+    sans-serif;
+}
+
+::selection {
+  background-color: rgb(var(--primary) / 0.25);
+}
+
+/* Scrollbar */
+::-webkit-scrollbar {
+  height: 0.35rem;
+  width: 0.35rem;
+}
+::-webkit-scrollbar-track-piece {
+  background-color: transparent;
+}
+::-webkit-scrollbar-thumb {
+  border-radius: 9999px;
+  background-color: rgb(var(--neutral-700));
+}
+::-webkit-scrollbar-thumb:hover {
+  background-color: rgb(var(--neutral-600));
+}
+::-webkit-scrollbar-corner {
+  background-color: transparent;
+}
+
+.font-display{font-family:Michroma,"Arial Black",sans-serif;letter-spacing:-.03em}
+.font-plex{font-family:Plex,ui-monospace,Menlo,monospace}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
