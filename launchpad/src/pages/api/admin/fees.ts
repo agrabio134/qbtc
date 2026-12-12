@@ -14,7 +14,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const pools = rows
       .map((r) => ({ pool: r.poolAddress.toBase58(), quote: Number(r.partnerQuoteFee.toString()) / 10 ** dec, total: Number(r.totalTradingQuoteFee.toString()) / 10 ** dec }))
       .sort((a, b) => b.quote - a.quote);
-    res.status(200).json({ pools, unclaimed: pools.reduce((s, p) => s + p.quote, 0), feeClaimer: cfg.feeClaimer.toBase58() });
+    // Only say whether the connected wallet may claim; the fee wallet itself is never sent to the browser.
+    const canClaim = !!req.query.wallet && cfg.feeClaimer.toBase58() === String(req.query.wallet);
+    res.status(200).json({ pools, unclaimed: pools.reduce((s, p) => s + p.quote, 0), canClaim });
   } catch (e) {
     res.status(400).json({ error: e instanceof Error ? e.message : 'Couldn’t read fees' });
   }

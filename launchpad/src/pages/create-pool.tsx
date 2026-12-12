@@ -106,9 +106,22 @@ export default function CreatePool() {
                 </div>
               </div>
               <div>
-                <label htmlFor="img" className={label}>Image</label>
-                <input id="img" type="file" accept="image/png,image/jpeg,image/gif,image/webp" onChange={pick} className="block w-full text-sm text-neutral-300 file:mr-3 file:rounded-md file:border-0 file:bg-neutral-800 file:px-4 file:py-2.5 file:text-neutral-100" />
-                <p className="mt-1 text-xs text-neutral-500">Square works best. PNG, JPG, GIF or WebP, up to 2.5 MB.</p>
+                <span className={label}>Image</span>
+                <label
+                  htmlFor="img"
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={(e) => { e.preventDefault(); const file = e.dataTransfer.files?.[0]; if (file) pick({ target: { files: [file] } } as any); }}
+                  className="flex cursor-pointer items-center gap-4 rounded-md border border-dashed border-neutral-700 bg-black p-4 hover:border-primary focus-within:border-primary"
+                >
+                  <span className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-md bg-neutral-850">
+                    {image ? <img src={image} alt="Your token image" className="h-full w-full object-cover" /> : <span className="iconify ph--image-square-bold h-8 w-8 text-neutral-500" />}
+                  </span>
+                  <span className="min-w-0 text-sm">
+                    <span className="block font-semibold text-neutral-100">{image ? 'Change image' : 'Upload image'}</span>
+                    <span className="block text-neutral-500">Click or drop a file. Square works best. PNG, JPG, GIF or WebP, up to 2.5 MB.</span>
+                  </span>
+                  <input id="img" type="file" accept="image/png,image/jpeg,image/gif,image/webp" onChange={pick} className="sr-only" />
+                </label>
               </div>
               <div>
                 <label htmlFor="desc" className={label}>Description</label>

@@ -1,5 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { put } from '@vercel/blob';
+import { store, storageReady } from '@/lib/storage';
 import { b64, connection, dbc, finishTx, pk, POOL_CONFIG_KEY } from '@/lib/server';
 import { pickMint } from '@/lib/vanity';
 
@@ -20,6 +20,7 @@ const url = (v: unknown) => {
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
   try {
+    if (!storageReady()) throw new Error('Image storage isn’t connected yet. The team needs to finish setup.');
     if (!POOL_CONFIG_KEY) throw new Error('The launchpad isn’t set up yet. The team needs to finish its settings.');
     const b = req.body || {};
     const name = clean(b.name, 32);
@@ -36,7 +37,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const mint = await pickMint(c);
     const id = mint.publicKey.toBase58();
 
-    const image = (await put(`images/${id}.${m[2] === 'jpeg' ? 'jpg' : m[2]}`, img, { access: 'public', contentType: m[1], addRandomSuffix: false })).url;
+    const image = await store(`images/${id}.${m[2] === 'jpeg' ? 'jpg' : m[2]}`, img, m[1]);
     const links = { website: url(b.website), twitter: url(b.twitter), telegram: url(b.telegram) };
     const meta = {
       name, symbol, image,
@@ -45,7 +46,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       extensions: Object.fromEntries(Object.entries(links).filter(([, v]) => v)),
       createdOn: 'QBTC Launch',
     };
-    const uri = (await put(`metadata/${id}.json`, JSON.stringify(meta), { access: 'public', contentType: 'application/json', addRandomSuffix: false })).url;
+    const uri = await store(`metadata/${id}.json`, JSON.stringify(meta), 'application/json');
 
     const tx = await dbc(c).creator.createPool({
       config: pk(POOL_CONFIG_KEY, 'Launchpad settings'),
