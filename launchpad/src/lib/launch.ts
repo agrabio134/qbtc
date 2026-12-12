@@ -19,7 +19,17 @@ export const SUPPLY = new BN('1000000000').mul(new BN(10).pow(new BN(DECIMALS)))
 export const LAUNCH_MCAP_USD = 5000; // every token opens at about a $5k market cap
 /** SOL the creator sends with the launch to cover the pool's rent and the network fees the launcher pays for them. */
 export const LAUNCH_COST_SOL = 0.04;
-export const FEE_WALLET = new PublicKey(process.env.FEE_WALLET || 'C1rdVXhfUe3RDNxMFrGYSHN6MpkhjTLhVaBk3ZpMJWnT'); // server only
+export const FEE_WALLET = new PublicKey(process.env.FEE_WALLET || 'HfMCKFV8ck3p3SKdGRzePxeAuGLQPDWLGFQN6tt1e6Ei'); // server only
+/** Where the team's half of every pool's fees goes, and in what share. Server only, never sent to the browser. */
+export function teamWallets(): { to: PublicKey; pct: number }[] {
+  const raw = process.env.TEAM_WALLETS || 'HfMCKFV8ck3p3SKdGRzePxeAuGLQPDWLGFQN6tt1e6Ei:65,iDZNUxAXmm96YCe23CcgdggyFsRfYzQ8ncm74ANkpsT:35';
+  return raw.split(',').map((e) => { const [a, p] = e.split(':'); return { to: new PublicKey(a.trim()), pct: Number(p) }; });
+}
+// Priority fee = units requested x price. A tight limit keeps a high, fast-landing price cheap (well under 0.001 SOL).
+const budget = (units: number) => [
+  ComputeBudgetProgram.setComputeUnitLimit({ units }),
+  ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 200_000 }),
+];
 
 const fromHex = (s?: string) => (s ? Keypair.fromSecretKey(Uint8Array.from(Buffer.from(s, 'hex'))) : null);
 /** Holds the creator's half for tokens that chose holder rewards, and pays it out daily. */
@@ -72,7 +82,7 @@ export async function buildLaunchTx(c: Connection, mint: Keypair, creator: Publi
   const lamports = await c.getMinimumBalanceForRentExemption(MINT_SIZE);
   const ata = getAssociatedTokenAddressSync(mint.publicKey, L, true, P);
   const tx = new Transaction().add(
-    ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 200_000 }),
+    ...budget(300_000),
     SystemProgram.createAccount({ fromPubkey: creator, newAccountPubkey: mint.publicKey, space: MINT_SIZE, lamports, programId: P }),
     createInitializeMint2Instruction(mint.publicKey, DECIMALS, creator, null, P),
     createMetadataIx({ mint: mint.publicKey, authority: creator, payer: creator, ...meta }),
@@ -107,8 +117,8 @@ export async function launchInfo(c: Connection, mint: PublicKey): Promise<Launch
   return { creator: new PublicKey(j.qbtcCreator), feeMode: j.qbtcFeeMode === 'holders' ? 'holders' : 'creator', devBuy: new BN(String(j.qbtcDevBuy || '0')) };
 }
 
-const send = (c: Connection, tx: Transaction, signers: Keypair[]) =>
-  sendAndConfirmTransaction(c, tx.add(ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 200_000 })), signers, { commitment: 'confirmed' });
+const send = (c: Connection, tx: Transaction, signers: Keypair[], units = 400_000) =>
+  sendAndConfirmTransaction(c, new Transaction().add(...budget(units), ...tx.instructions), signers, { commitment: 'confirmed' });
 
 /**
  * Everything after the creator's transaction, done by the launcher. Safe to run again: each step checks the chain first.
@@ -147,7 +157,7 @@ export async function finishLaunch(c: Connection, mint: PublicKey) {
       hasAlphaVault: false, activationType: ActivationType.Timestamp, collectFeeMode: CollectFeeMode.OnlyB, activationPoint: null,
       tokenAProgram: P, tokenBProgram: q.program, isLockLiquidity: true,
     });
-    await send(c, tx, [L, nft]);
+    await send(c, tx, [L, nft], 600_000);
   }
 
   // Positions the launcher still holds for this pool: one unsplit position right after the pool opens.
@@ -208,22 +218,42 @@ export async function teamPositions(c: Connection) {
   }));
 }
 
-/** Claim every team position's QBTC fees straight into the team's fee wallet. No wallet approval needed. */
-export async function claimTeamFees(c: Connection) {
+/**
+ * Claim every team position's QBTC fees and pay them out to the team wallets in their shares, in the same transaction,
+ * so every claim pays everyone at once. Positions whose fees are worth less than minUsd are left to grow.
+ * No wallet approval needed: the launcher holds the team's halves.
+ */
+export async function claimTeamFees(c: Connection, minUsd = 0) {
   const amm = new CpAmm(c);
   const L = launcher();
+  const q = await quoteInfo(c);
+  const usd = minUsd > 0 ? await qbtcUsd().catch(() => 0) : 0;
+  const team = teamWallets();
+  const mine = getAssociatedTokenAddressSync(q.mint, L.publicKey, true, q.program);
   let claimed = 0, count = 0;
   const errors: string[] = [];
   for (const p of await teamPositions(c)) {
-    if (p.owed.lten(0)) continue;
+    if (p.owed.lten(0) || (minUsd > 0 && p.qbtc * usd < minUsd)) continue;
     try {
       const tx = await amm.claimPositionFee2({
-        owner: L.publicKey, feePayer: L.publicKey, receiver: FEE_WALLET,
+        owner: L.publicKey, feePayer: L.publicKey, receiver: L.publicKey,
         position: p.position, pool: p.positionState.pool, positionNftAccount: p.positionNftAccount,
         tokenAMint: p.pool.tokenAMint, tokenBMint: p.pool.tokenBMint, tokenAVault: p.pool.tokenAVault, tokenBVault: p.pool.tokenBVault,
         tokenAProgram: getTokenProgram(p.pool.tokenAFlag), tokenBProgram: getTokenProgram(p.pool.tokenBFlag),
       });
-      await send(c, tx, [L]);
+      // Pay out exactly what was owed when we looked; fees only grow, so the claim always covers it.
+      let left = p.owed;
+      team.forEach((t, i) => {
+        const amt = i === team.length - 1 ? left : p.owed.muln(t.pct).divn(100);
+        left = left.sub(amt);
+        if (amt.lten(0)) return;
+        const dest = getAssociatedTokenAddressSync(q.mint, t.to, true, q.program);
+        tx.add(
+          createAssociatedTokenAccountIdempotentInstruction(L.publicKey, dest, t.to, q.mint, q.program),
+          createTransferCheckedInstruction(mine, q.mint, dest, L.publicKey, BigInt(amt.toString()), q.decimals, [], q.program),
+        );
+      });
+      await send(c, tx, [L], 250_000);
       claimed += p.qbtc;
       count++;
     } catch (e) {

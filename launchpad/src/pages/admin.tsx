@@ -26,7 +26,7 @@ export default function Admin() {
     setBusy(true);
     try {
       const r = await post<{ claimed: number; count: number; errors: string[] }>('/api/admin/claim-all', {});
-      if (r.count) toast.success(`Claimed ${fmt(r.claimed, 2)} QBTC from ${r.count} pool${r.count === 1 ? '' : 's'}, sent to the fee wallet`);
+      if (r.count) toast.success(`Claimed ${fmt(r.claimed, 2)} QBTC from ${r.count} pool${r.count === 1 ? '' : 's'} and paid it out to the team wallets`);
       else toast.message('Nothing to claim right now');
       if (r.errors.length) toast.error(`${r.errors.length} pool${r.errors.length === 1 ? '' : 's'} couldn’t be claimed. Try again in a minute.`);
       await loadFees();
@@ -50,7 +50,7 @@ export default function Admin() {
       <Head><title>Settings · QBTC Launch</title><meta name="robots" content="noindex" /></Head>
       <main className="mx-auto w-full max-w-3xl px-2 py-6 md:py-10">
         <h1 className="font-display text-3xl md:text-4xl">Launchpad settings</h1>
-        <p className="mt-2 text-neutral-400">For the QBTC team. Nothing to set up: launches work on their own, and team fees go to the fee wallet.</p>
+        <p className="mt-2 text-neutral-400">For the QBTC team. Nothing to set up: launches work on their own, and team fees are paid out to the team wallets.</p>
 
         <section className="mt-8 rounded-lg border border-neutral-850 bg-neutral-950 p-5 md:p-7">
           <h2 className="text-lg font-semibold">Status</h2>
@@ -69,7 +69,7 @@ export default function Admin() {
             <h2 className="text-lg font-semibold">Team fees</h2>
             {fees && <span className="font-plex text-2xl text-primary">{fmt(fees.unclaimed, 2)} QBTC</span>}
           </div>
-          <p className="mt-1 text-sm text-neutral-400">The team’s locked half of every pool. One click claims them all and sends the QBTC to the fee wallet. It also runs on its own once a day.</p>
+          <p className="mt-1 text-sm text-neutral-400">The team’s locked half of every pool. One click claims them all and pays every team wallet its share at once. It also runs on its own every hour when there are fees.</p>
           <Button size="lg" className="mt-4 w-full rounded-md sm:w-auto" disabled={busy || !fees || fees.unclaimed <= 0} onClick={claimAll}>
             {busy ? 'Claiming…' : 'Claim all'}
           </Button>

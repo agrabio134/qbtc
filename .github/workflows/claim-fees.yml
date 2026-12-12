@@ -1,0 +1,12 @@
+name: Claim team fees
+# Every hour: claims the launchpad's team fees (only pools with fees worth claiming) and pays the team wallets.
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+jobs:
+  claim:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: curl -fsS -m 280 -X POST https://qbtc-launch.vercel.app/api/cron/claim
