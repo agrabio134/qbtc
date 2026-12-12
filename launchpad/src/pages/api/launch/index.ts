@@ -1,30 +1,24 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { store, storageReady } from '@/lib/storage';
-import { b64, connection, dbc, finishTx, pk, POOL_CONFIG_KEY } from '@/lib/server';
+import { b64, connection, finishTx, pk } from '@/lib/server';
 import { pickMint } from '@/lib/vanity';
+import { store, storageReady } from '@/lib/storage';
+import { buildMintTx } from '@/lib/launch';
 
 export const config = { api: { bodyParser: { sizeLimit: '4mb' } } };
-
 const clean = (v: unknown, max: number) => String(v ?? '').trim().slice(0, max);
 const url = (v: unknown) => {
   const s = clean(v, 200);
   if (!s) return '';
-  try {
-    const u = new URL(s.startsWith('http') ? s : `https://${s}`);
-    return u.protocol === 'https:' || u.protocol === 'http:' ? u.toString() : '';
-  } catch {
-    return '';
-  }
+  try { const u = new URL(s.startsWith('http') ? s : `https://${s}`); return /^https?:$/.test(u.protocol) ? u.toString() : ''; } catch { return ''; }
 };
 
+// Step 1 of 3: reserve a QBTC address, store image and metadata, and build the token-creation transaction.
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
   try {
     if (!storageReady()) throw new Error('Image storage isn’t connected yet. The team needs to finish setup.');
-    if (!POOL_CONFIG_KEY) throw new Error('The launchpad isn’t set up yet. The team needs to finish its settings.');
     const b = req.body || {};
-    const name = clean(b.name, 32);
-    const symbol = clean(b.symbol, 10).toUpperCase().replace(/^\$/, '');
+    const name = clean(b.name, 32), symbol = clean(b.symbol, 10).toUpperCase().replace(/^\$/, '');
     const wallet = pk(b.wallet, 'Wallet');
     if (name.length < 2) throw new Error('Give your token a name of at least 2 characters');
     if (!/^[A-Z0-9]{1,10}$/.test(symbol)) throw new Error('Ticker can use letters and numbers only, up to 10');
@@ -36,23 +30,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const c = connection();
     const mint = await pickMint(c);
     const id = mint.publicKey.toBase58();
-
     const image = await store(`images/${id}.${m[2] === 'jpeg' ? 'jpg' : m[2]}`, img, m[1]);
-    const links = { website: url(b.website), twitter: url(b.twitter), telegram: url(b.telegram) };
-    const meta = {
-      name, symbol, image,
-      description: clean(b.description, 600),
-      ...Object.fromEntries(Object.entries(links).filter(([, v]) => v)),
-      extensions: Object.fromEntries(Object.entries(links).filter(([, v]) => v)),
-      createdOn: 'QBTC Launch',
-    };
+    const links = Object.fromEntries(Object.entries({ website: url(b.website), twitter: url(b.twitter), telegram: url(b.telegram) }).filter(([, v]) => v));
+    const feeMode = b.feeMode === 'holders' ? 'holders' : 'creator';
+    const meta = { name, symbol, image, description: clean(b.description, 600), ...links, extensions: links, createdOn: 'QBTC Launch', qbtcFeeMode: feeMode };
     const uri = await store(`metadata/${id}.json`, JSON.stringify(meta), 'application/json');
 
-    const tx = await dbc(c).creator.createPool({
-      config: pk(POOL_CONFIG_KEY, 'Launchpad settings'),
-      baseMint: mint.publicKey, name, symbol, uri,
-      payer: wallet, poolCreator: wallet,
-    });
+    const tx = await buildMintTx(c, mint, wallet, { name, symbol, uri });
     await finishTx(c, tx, wallet);
     tx.partialSign(mint); // the QBTC address signs here, so its key never leaves the server
     res.status(200).json({ tx: b64(tx), mint: id });

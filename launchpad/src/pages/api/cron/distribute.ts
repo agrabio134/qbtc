@@ -1,0 +1,63 @@
+import type { NextApiRequest, NextApiResponse } from 'next';
+import { PublicKey, Transaction, sendAndConfirmTransaction } from '@solana/web3.js';
+import { TOKEN_2022_PROGRAM_ID, createTransferCheckedInstruction, getAssociatedTokenAddressSync } from '@solana/spl-token';
+import { CpAmm, getTokenProgram, getUnClaimLpFee } from '@meteora-ag/cp-amm-sdk';
+import BN from 'bn.js';
+import { connection } from '@/lib/server';
+import { FEE_WALLET, distributor, quoteInfo } from '@/lib/launch';
+
+export const config = { maxDuration: 300 };
+const TOP_HOLDERS = 100; // paid per token per day
+const PER_TX = 12;
+
+/**
+ * Daily, for tokens that chose holder rewards: claim the creator half's QBTC fees and share them among the
+ * token's top holders by balance. Only wallets that already hold a QBTC account are paid, so nobody is charged rent
+ * and the payout only reaches people who can receive it; pools and program accounts are skipped.
+ */
+export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  if (process.env.CRON_SECRET && req.headers.authorization !== `Bearer ${process.env.CRON_SECRET}`) return res.status(401).end();
+  const d = distributor();
+  if (!d) return res.status(200).json({ skipped: 'No distributor wallet set' });
+  const c = connection(), amm = new CpAmm(c), q = await quoteInfo(c);
+  const report: any[] = [];
+  for (const p of await amm.getPositionsByUser(d.publicKey)) {
+    try {
+      const pool = await amm.fetchPoolState(p.positionState.pool);
+      const owed = getUnClaimLpFee(pool, p.positionState).feeTokenB;
+      if (owed.lte(new BN(0))) { report.push({ pool: p.positionState.pool.toBase58(), skipped: 'no fees' }); continue; }
+      const claim = await amm.claimPositionFee({
+        owner: d.publicKey, position: p.position, pool: p.positionState.pool, positionNftAccount: p.positionNftAccount,
+        tokenAMint: pool.tokenAMint, tokenBMint: pool.tokenBMint, tokenAVault: pool.tokenAVault, tokenBVault: pool.tokenBVault,
+        tokenAProgram: getTokenProgram(pool.tokenAFlag), tokenBProgram: getTokenProgram(pool.tokenBFlag),
+      });
+      await sendAndConfirmTransaction(c, claim, [d], { commitment: 'confirmed' });
+
+      // Holders of the launched token, largest first, real wallets only.
+      const accs = await c.getParsedProgramAccounts(TOKEN_2022_PROGRAM_ID, { filters: [{ memcmp: { offset: 0, bytes: pool.tokenAMint.toBase58() } }] });
+      const skip = new Set([d.publicKey.toBase58(), FEE_WALLET.toBase58()]);
+      const holders = accs
+        .map((a: any) => ({ owner: a.account.data.parsed?.info?.owner as string, amt: BigInt(a.account.data.parsed?.info?.tokenAmount?.amount || '0') }))
+        .filter((h) => h.amt > BigInt(0) && h.owner && !skip.has(h.owner) && PublicKey.isOnCurve(new PublicKey(h.owner).toBytes()))
+        .sort((a, b) => (b.amt > a.amt ? 1 : -1))
+        .slice(0, TOP_HOLDERS);
+      const atas = holders.map((h) => getAssociatedTokenAddressSync(q.mint, new PublicKey(h.owner), false, q.program));
+      const exist: boolean[] = [];
+      for (let i = 0; i < atas.length; i += 100) (await c.getMultipleAccountsInfo(atas.slice(i, i + 100))).forEach((x) => exist.push(!!x));
+      const paid = holders.map((h, i) => ({ ...h, ata: atas[i] })).filter((_, i) => exist[i]);
+      const total = paid.reduce((s, h) => s + h.amt, BigInt(0));
+      if (!paid.length || total === BigInt(0)) { report.push({ pool: p.positionState.pool.toBase58(), claimed: owed.toString(), paid: 0 }); continue; }
+      const pot = BigInt(owed.toString());
+      const from = getAssociatedTokenAddressSync(q.mint, d.publicKey, false, q.program);
+      const outs = paid.map((h) => ({ to: h.ata, amt: (pot * h.amt) / total })).filter((o) => o.amt > BigInt(0));
+      for (let i = 0; i < outs.length; i += PER_TX) {
+        const tx = new Transaction().add(...outs.slice(i, i + PER_TX).map((o) => createTransferCheckedInstruction(from, q.mint, o.to, d.publicKey, o.amt, q.decimals, [], q.program)));
+        await sendAndConfirmTransaction(c, tx, [d], { commitment: 'confirmed' });
+      }
+      report.push({ pool: p.positionState.pool.toBase58(), claimed: owed.toString(), paid: outs.length });
+    } catch (e) {
+      report.push({ pool: p.positionState.pool.toBase58(), error: e instanceof Error ? e.message || e.name : 'failed' });
+    }
+  }
+  res.status(200).json({ report });
+}

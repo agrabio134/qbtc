@@ -1,8 +1,9 @@
-import { Transaction } from '@solana/web3.js';
+import { Keypair, Transaction } from '@solana/web3.js';
 
 /** Ask the wallet to sign a server-built transaction, then send it through our RPC. */
-export async function signAndSend(txB64: string, signTransaction: (t: Transaction) => Promise<Transaction>) {
+export async function signAndSend(txB64: string, signTransaction: (t: Transaction) => Promise<Transaction>, extra: Keypair[] = []) {
   const tx = Transaction.from(Buffer.from(txB64, 'base64'));
+  if (extra.length) tx.partialSign(...extra);
   const signed = await signTransaction(tx);
   const r = await fetch('/api/send-transaction', {
     method: 'POST',

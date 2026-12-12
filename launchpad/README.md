@@ -1,7 +1,7 @@
 # QBTC Launch
 
-A Solana token launchpad built on Meteora's Dynamic Bonding Curve (forked from Meteora's fun-launch starter).
-Every token trades against QBTC and gets a contract address ending in `QBTC`.
+A Solana token launchpad with no bonding curve. Each token opens straight into a Meteora DAMM v2 pool against QBTC,
+with all liquidity locked forever, and gets a contract address ending in `QBTC`. UI started from Meteora's fun-launch.
 
 ## How it works
 - `/create-pool`: anyone launches a token. The server hands out an unused address from the encrypted stock in

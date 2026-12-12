@@ -1,15 +1,25 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
-import BN from 'bn.js';
-import { b64, connection, dbc, finishTx, pk } from '@/lib/server';
+import { CpAmm, getTokenProgram } from '@meteora-ag/cp-amm-sdk';
+import { b64, connection, finishTx, pk } from '@/lib/server';
+import { FEE_WALLET } from '@/lib/launch';
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
   try {
     const wallet = pk(req.body?.wallet, 'Wallet');
-    const pool = pk(req.body?.pool, 'Pool');
+    if (!wallet.equals(FEE_WALLET)) throw new Error('Connect the team’s fee wallet to claim');
+    const position = pk(req.body?.position, 'Position');
     const c = connection();
-    const max = new BN('18446744073709551615');
-    const tx = await dbc(c).partner.claimPartnerTradingFee({ pool, feeClaimer: wallet, payer: wallet, maxBaseAmount: max, maxQuoteAmount: max });
+    const amm = new CpAmm(c);
+    const ps = await amm.fetchPositionState(position);
+    const pool = await amm.fetchPoolState(ps.pool);
+    const nftAccount = (await amm.getPositionsByUser(wallet)).find((p) => p.position.equals(position))?.positionNftAccount;
+    if (!nftAccount) throw new Error('That position isn’t held by the fee wallet');
+    const tx = await amm.claimPositionFee({
+      owner: wallet, position, pool: ps.pool, positionNftAccount: nftAccount,
+      tokenAMint: pool.tokenAMint, tokenBMint: pool.tokenBMint, tokenAVault: pool.tokenAVault, tokenBVault: pool.tokenBVault,
+      tokenAProgram: getTokenProgram(pool.tokenAFlag), tokenBProgram: getTokenProgram(pool.tokenBFlag),
+    });
     await finishTx(c, tx, wallet);
     res.status(200).json({ tx: b64(tx) });
   } catch (e) {

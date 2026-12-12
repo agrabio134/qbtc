@@ -35,3 +35,8 @@ export async function pickMint(c: Connection): Promise<Keypair> {
   }
   throw new Error('Every address ending in QBTC has been used. The team needs to add more.');
 }
+
+/** Public addresses of the whole stock, used to find every token launched here. */
+export function stockAddresses(): string[] {
+  return (pool as string[]).map((e) => open(e).publicKey.toBase58());
+}

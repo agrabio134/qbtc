@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import Page from '@/components/ui/Page/Page';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { Keypair } from '@solana/web3.js';
 import { post, signAndSend } from '@/lib/send';
 import { solscan } from '@/lib/qbtc';
 
@@ -13,20 +14,43 @@ const input =
   'w-full rounded-md border border-neutral-750 bg-black px-3 py-2.5 text-base text-foreground placeholder:text-neutral-600 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary/50';
 const label = 'mb-1.5 block text-sm text-neutral-300';
 
-type Step = 'idle' | 'building' | 'signing' | 'sending' | 'done';
+type Step = 'idle' | 'token' | 'pool' | 'lock' | 'done';
 const STEP_TEXT: Record<Step, string> = {
   idle: 'Launch token',
-  building: 'Reserving a QBTC address…',
-  signing: 'Approve in your wallet…',
-  sending: 'Launching on Solana…',
+  token: '1 of 3: creating your token…',
+  pool: '2 of 3: opening the locked pool…',
+  lock: '3 of 3: splitting the fees…',
   done: 'Launched',
 };
+type Progress = { mint: string; pool?: string; first?: Keypair; second?: Keypair; at: Step };
+
+function Tracker({ step, prog }: { step: Step; prog: Progress | null }) {
+  const order: Step[] = ['token', 'pool', 'lock'];
+  const names = ['Mint token', 'Open locked pool', 'Split fees'];
+  const at = step === 'done' ? 3 : step !== 'idle' ? order.indexOf(step) : prog ? order.indexOf(prog.at) : -1;
+  if (at < 0) return null;
+  return (
+    <ol className="readout grid grid-cols-3 gap-2 text-xs" aria-label="Launch progress">
+      {names.map((n, i) => {
+        const done = i < at, now = i === at && step !== 'idle';
+        return (
+          <li key={n} className={cn('rounded-md border p-2.5', done ? 'border-emerald/60 bg-emerald/10 text-emerald' : now ? 'border-primary bg-primary/10 text-primary' : 'border-neutral-800 text-neutral-500')}>
+            <span className={cn('iconify mr-1 h-3.5 w-3.5 align-[-2px]', done ? 'ph--check-bold' : now ? 'ph--circle-notch-bold animate-spin' : 'ph--circle-notch-bold opacity-40')} />
+            {i + 1}. {n}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
 
 export default function CreatePool() {
   const { publicKey, signTransaction } = useWallet();
   const { setShowModal } = useUnifiedWalletContext();
   const wallet = useMemo(() => publicKey?.toBase58(), [publicKey]);
   const [f, setF] = useState({ name: '', symbol: '', description: '', website: '', twitter: '', telegram: '' });
+  const [feeMode, setFeeMode] = useState<'creator' | 'holders'>('creator');
+  const [prog, setProg] = useState<Progress | null>(null);
   const [image, setImage] = useState<string>('');
   const [step, setStep] = useState<Step>('idle');
   const [result, setResult] = useState<{ mint: string; sig: string } | null>(null);
@@ -45,21 +69,43 @@ export default function CreatePool() {
   async function launch(e: React.FormEvent) {
     e.preventDefault();
     if (!wallet || !signTransaction) return setShowModal(true);
-    if (!image) return toast.error('Add an image for your token');
+    if (!image && !prog) return toast.error('Add an image for your token');
+    let p: Progress | null = prog;
     try {
-      setStep('building');
-      const { tx, mint } = await post('/api/launch', { ...f, image, wallet });
-      setStep('signing');
-      const send = signAndSend(tx, signTransaction);
-      setStep('sending');
-      const sig = await send;
-      setResult({ mint, sig });
-      setStep('done');
-      toast.success(`${f.symbol.toUpperCase()} is live`);
+      // Step 1: token with metadata, whole supply minted, authorities removed.
+      if (!p) {
+        setStep('token');
+        const r = await post('/api/launch', { ...f, image, wallet, feeMode });
+        await signAndSend(r.tx, signTransaction);
+        p = { mint: r.mint, at: 'pool' };
+        setProg(p);
+      }
+      // Step 2: the Meteora pool against QBTC, liquidity locked forever.
+      if (p.at === 'pool') {
+        setStep('pool');
+        const first = p.first || Keypair.generate();
+        const r = await post('/api/launch/pool', { wallet, mint: p.mint, positionNft: first.publicKey.toBase58() });
+        await signAndSend(r.tx, signTransaction, [first]);
+        p = { ...p, pool: r.pool, first, at: 'lock' };
+        setProg(p);
+      }
+      // Step 3: split the locked position 50/50 between the creator side and the team.
+      if (p.at === 'lock') {
+        setStep('lock');
+        const second = p.second || Keypair.generate();
+        p = { ...p, second };
+        const r = await post('/api/launch/split', { wallet, pool: p.pool, firstNft: p.first!.publicKey.toBase58(), secondNft: second.publicKey.toBase58(), feeMode });
+        const sig = await signAndSend(r.tx, signTransaction, [second]);
+        setResult({ mint: p.mint, sig });
+        setProg(null);
+        setStep('done');
+        toast.success(`${f.symbol.toUpperCase()} is live`);
+      }
     } catch (err) {
       setStep('idle');
+      if (p) setProg(p);
       const m = err instanceof Error ? err.message : 'Launch failed';
-      toast.error(/rejected|denied/i.test(m) ? 'You cancelled in your wallet. Nothing was launched.' : m);
+      toast.error(/rejected|denied/i.test(m) ? 'You cancelled in your wallet.' : m);
     }
   }
 
@@ -71,10 +117,10 @@ export default function CreatePool() {
         <title>Launch a token · QBTC Launch</title>
       </Head>
       <main className="mx-auto w-full min-w-0 max-w-5xl px-2 py-6 md:py-10">
-        <h1 className="font-display text-3xl md:text-4xl">Launch a token</h1>
+        <h1 className="font-display text-[clamp(28px,7vw,40px)]">Launch a token</h1>
         <p className="mt-2 max-w-2xl text-neutral-400">
-          One transaction. Your token trades against QBTC on a bonding curve, and its address ends in{' '}
-          <span className="font-plex text-primary">QBTC</span>. You pay only Solana’s network fee.
+          No bonding curve. Your token opens straight into a Meteora pool against QBTC with its liquidity locked forever, and its address ends in{' '}
+          <span className="font-plex text-primary">QBTC</span>.
         </p>
 
         {result ? (
@@ -94,7 +140,7 @@ export default function CreatePool() {
           </div>
         ) : (
           <form onSubmit={launch} className="mt-8 grid min-w-0 gap-8 [&>*]:min-w-0 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-            <div className="space-y-5 rounded-lg border border-neutral-850 bg-neutral-950 p-5 md:p-7">
+            <div className="glass space-y-5 rounded-lg p-4 sm:p-5 md:p-7">
               <div className="grid gap-5 sm:grid-cols-2">
                 <div>
                   <label htmlFor="name" className={label}>Name</label>
@@ -132,13 +178,33 @@ export default function CreatePool() {
                 <div><label htmlFor="x" className={label}>X</label><input id="x" className={input} value={f.twitter} onChange={set('twitter')} placeholder="optional" /></div>
                 <div><label htmlFor="tg" className={label}>Telegram</label><input id="tg" className={input} value={f.telegram} onChange={set('telegram')} placeholder="optional" /></div>
               </div>
+              <fieldset>
+                <legend className={label}>Your half of the trading fees</legend>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {([
+                    ['creator', 'Creator fee', 'You keep it and claim QBTC whenever you like.'],
+                    ['holders', 'Holder rewards', 'Shared with the top 100 holders every day, in QBTC.'],
+                  ] as const).map(([v, t, d]) => (
+                    <label key={v} className={cn('flex cursor-pointer gap-3 rounded-md border p-3', feeMode === v ? 'border-primary bg-primary/10' : 'border-neutral-750 hover:border-neutral-600')}>
+                      <input type="radio" name="feeMode" value={v} checked={feeMode === v} onChange={() => setFeeMode(v)} className="mt-1 accent-[#fe8002]" disabled={!!prog} />
+                      <span><span className="block font-semibold">{t}</span><span className="block text-xs text-neutral-400">{d}</span></span>
+                    </label>
+                  ))}
+                </div>
+                <p className="mt-2 text-xs text-neutral-500">The other half goes to the QBTC team. Meteora keeps 20% of every fee.</p>
+              </fieldset>
+              <Tracker step={step} prog={prog} />
+              {prog && step === 'idle' && (
+                <p className="rounded-md border border-amber/50 bg-amber/10 p-3 text-sm">Your token was created but the launch didn’t finish. Press the button to continue where it stopped.</p>
+              )}
               <Button type="submit" size="lg" disabled={busy} className="w-full rounded-md">
-                {!wallet ? 'Connect wallet to launch' : STEP_TEXT[step]}
+                {!wallet ? 'Connect wallet to launch' : prog && step === 'idle' ? 'Finish launch' : STEP_TEXT[step]}
               </Button>
+              <p className="text-xs text-neutral-500">You’ll approve three transactions in your wallet. You need a little SOL for network fees and the new pool’s rent.</p>
               <p className="text-xs text-neutral-500">Name, ticker and image can’t be changed after launch.</p>
             </div>
 
-            <aside className="self-start rounded-lg border border-neutral-850 bg-black p-5 md:sticky md:top-24">
+            <aside className="glass self-start rounded-lg p-5 md:sticky md:top-24">
               <p className="text-sm text-neutral-400">Preview</p>
               <div className="mt-3 flex items-center gap-4">
                 <div className="h-16 w-16 shrink-0 overflow-hidden rounded-md bg-neutral-850">
@@ -159,7 +225,8 @@ export default function CreatePool() {
                 <dt className="text-neutral-400">Supply</dt><dd className="font-plex text-right">1,000,000,000</dd>
                 <dt className="text-neutral-400">Paired with</dt><dd className="text-right">QBTC</dd>
                 <dt className="text-neutral-400">Mint authority</dt><dd className="text-right">Revoked</dd>
-                <dt className="text-neutral-400">At graduation</dt><dd className="text-right">Liquidity locked</dd>
+                <dt className="text-neutral-400">Bonding curve</dt><dd className="text-right">None</dd>
+                <dt className="text-neutral-400">Liquidity</dt><dd className="text-right">Locked forever</dd>
               </dl>
             </aside>
           </form>

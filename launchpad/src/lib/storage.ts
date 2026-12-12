@@ -10,7 +10,7 @@ export async function store(path: string, body: Buffer | string, contentType: st
   const jwt = process.env.PINATA_JWT;
   if (!jwt) throw new Error('Image storage isn’t connected yet. The team needs to finish setup.');
   const form = new FormData();
-  form.append('file', new Blob([typeof body === 'string' ? Buffer.from(body) : body], { type: contentType }), path.split('/').pop());
+  form.append('file', new Blob([new Uint8Array(typeof body === 'string' ? Buffer.from(body) : body)], { type: contentType }), path.split('/').pop());
   form.append('pinataMetadata', JSON.stringify({ name: path }));
   const r = await fetch('https://api.pinata.cloud/pinning/pinFileToIPFS', { method: 'POST', headers: { Authorization: `Bearer ${jwt}` }, body: form });
   const j = await r.json().catch(() => ({}));
