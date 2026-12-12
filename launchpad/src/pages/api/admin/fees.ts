@@ -1,9 +1,11 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
+import { requireAdmin } from '@/lib/admin';
 import { connection } from '@/lib/server';
 import { teamPositions } from '@/lib/launch';
 
 // The team's half of every launch and what it has earned. Fee wallet address is never returned.
-export default async function handler(_: NextApiRequest, res: NextApiResponse) {
+export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  if (!requireAdmin(req, res)) return;
   try {
     const rows = (await teamPositions(connection())).map((p) => ({
       position: p.position.toBase58(), pool: p.positionState.pool.toBase58(), mint: p.pool.tokenAMint.toBase58(), qbtc: p.qbtc,

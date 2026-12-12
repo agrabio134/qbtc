@@ -4,12 +4,57 @@ import { toast } from 'sonner';
 import Page from '@/components/ui/Page/Page';
 import { Button } from '@/components/ui/button';
 import { post } from '@/lib/send';
+import { useUnifiedWalletContext, useWallet } from '@jup-ag/wallet-adapter';
+import bs58 from 'bs58';
 
 const fmt = (n: number, d = 0) => (Number.isFinite(n) ? n.toLocaleString('en-US', { maximumFractionDigits: d }) : '–');
 type Status = { network: string; stock: number; stockUnlocked: boolean; storage: boolean; launcher: string | null };
 type Fees = { positions: { position: string; pool: string; mint: string; qbtc: number }[]; unclaimed: number };
 
+const signInMessage = (ts: number) => `Sign in to QBTC Launch settings.\nThis is not a transaction and costs nothing.\n${ts}`;
+
+/** Settings are for the team's wallets only: connect one, then sign a short message (free, not a transaction). */
 export default function Admin() {
+  const { publicKey, signMessage } = useWallet();
+  const { setShowModal } = useUnifiedWalletContext();
+  const [admin, setAdmin] = useState<boolean | null>(null);
+  const [signing, setSigning] = useState(false);
+  useEffect(() => { fetch('/api/admin/login').then((r) => r.json()).then((j) => setAdmin(!!j.admin)).catch(() => setAdmin(false)); }, []);
+
+  async function signIn() {
+    if (!publicKey || !signMessage) return setShowModal(true);
+    setSigning(true);
+    try {
+      const ts = Date.now();
+      const sig = await signMessage(new TextEncoder().encode(signInMessage(ts)));
+      await post('/api/admin/login', { wallet: publicKey.toBase58(), ts, signature: bs58.encode(sig) });
+      setAdmin(true);
+    } catch (e) {
+      const m = e instanceof Error ? e.message : 'Sign-in failed';
+      toast.error(/rejected|denied/i.test(m) ? 'Cancelled in your wallet.' : m);
+    } finally {
+      setSigning(false);
+    }
+  }
+
+  if (!admin) {
+    return (
+      <Page>
+        <Head><title>Settings · QBTC Launch</title><meta name="robots" content="noindex" /></Head>
+        <main className="mx-auto w-full max-w-md px-2 py-16 text-center">
+          <h1 className="font-display text-3xl">Team settings</h1>
+          <p className="mt-3 text-neutral-400">Only the team’s wallets can open this page. Connect yours and sign a short message. It’s free and isn’t a transaction.</p>
+          <Button size="lg" className="mt-6 w-full rounded-md" disabled={admin === null || signing} onClick={signIn}>
+            {admin === null ? 'Checking…' : !publicKey ? 'Connect wallet' : signing ? 'Check your wallet…' : 'Sign in'}
+          </Button>
+        </main>
+      </Page>
+    );
+  }
+  return <AdminPanel />;
+}
+
+function AdminPanel() {
   const [status, setStatus] = useState<Status | null>(null);
   const [fees, setFees] = useState<Fees | null>(null);
   const [feesErr, setFeesErr] = useState('');
