@@ -1,4 +1,4 @@
-import { useTokenInfo } from '@/hooks/queries';
+import { useChainToken, useTokenInfo } from '@/hooks/queries';
 import {
   AUDIT_MAX_SCORE,
   AUDIT_TOP_HOLDERS_THRESHOLD,
@@ -43,7 +43,10 @@ const ChecklistScore: React.FC = () => {
 };
 
 const ChecklistAuthority: React.FC = () => {
-  const { data: audit } = useTokenInfo((data) => data?.baseAsset.audit);
+  const { data: jupAudit } = useTokenInfo((data) => data?.baseAsset.audit);
+  const { data: chain } = useChainToken();
+  // The chain is the source of truth for authorities; Jupiter may not have indexed a new token yet.
+  const audit = chain ? { ...jupAudit, mintAuthorityDisabled: chain.mintAuthorityDisabled, freezeAuthorityDisabled: chain.freezeAuthorityDisabled } : jupAudit;
   return (
     <div className="flex justify-between gap-1">
       <HoverPopover root={true}>

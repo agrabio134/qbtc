@@ -61,3 +61,23 @@ export function useMinimalTokenInfo() {
   const main = usePoolMinimalTokenInfo();
   return main;
 }
+
+export type ChainToken = {
+  mint: string; pool: string; supply: number;
+  mintAuthorityDisabled: boolean; freezeAuthorityDisabled: boolean;
+  priceQbtc?: number; priceUsd?: number; mcapUsd?: number; liquidityUsd?: number; lockedPct?: number;
+};
+/** Live numbers read from the chain by this launchpad, so the page works before Jupiter has indexed the pool. */
+export function useChainToken() {
+  const address = useTokenAddress();
+  return useQuery<ChainToken>({
+    queryKey: ['chain-token', address],
+    enabled: !!address,
+    refetchInterval: 15_000,
+    queryFn: async () => {
+      const r = await fetch(`/api/token/${address}`);
+      if (!r.ok) throw new Error('Couldn’t read the token');
+      return r.json();
+    },
+  });
+}

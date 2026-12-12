@@ -1,4 +1,4 @@
-import { useMinimalTokenInfo, useTokenAddress, useTokenInfo } from '@/hooks/queries';
+import { useChainToken, useMinimalTokenInfo, useTokenAddress, useTokenInfo } from '@/hooks/queries';
 import { useQuery } from '@tanstack/react-query';
 import { cn } from '@/lib/utils';
 import { memo } from 'react';
@@ -16,6 +16,7 @@ type TokenHeaderProps = {
 export const TokenHeader: React.FC<TokenHeaderProps> = memo(({ className }) => {
   const { data: pool } = useTokenInfo();
   const { data: minimalTokenInfo } = useMinimalTokenInfo();
+  const { data: chain } = useChainToken();
   // Brand-new tokens aren't in Jupiter's index yet, so fall back to what this launchpad knows about its own tokens.
   const address = useTokenAddress();
   const { data: own } = useQuery({
@@ -47,7 +48,7 @@ export const TokenHeader: React.FC<TokenHeaderProps> = memo(({ className }) => {
             {minimalTokenInfo?.symbol || own?.symbol}
           </h1>
           {!minimalTokenInfo && own && (
-            <span className="text-xs text-neutral-500">{own.name} · price and chart appear once Jupiter indexes the pool, usually within minutes</span>
+            <span className="truncate text-xs text-neutral-500">{own.name}</span>
           )}
 
           {minimalTokenInfo && (
@@ -84,7 +85,7 @@ export const TokenHeader: React.FC<TokenHeaderProps> = memo(({ className }) => {
           <ReadableNumber
             className="leading-none tracking-tight font-semibold"
             format="price"
-            num={pool?.baseAsset.usdPrice}
+            num={chain?.priceUsd ?? pool?.baseAsset.usdPrice}
             prefix="$"
             animated
             showDirection

@@ -1,12 +1,11 @@
 import { TokenPageMsgHandler } from '@/components/Token/TokenPageMsgHandler';
-import { TokenChart } from '@/components/TokenChart/TokenChart';
+import { PoolChart } from '@/components/TokenChart/PoolChart';
 import { TokenDetails } from '@/components/TokenHeader/TokenDetail';
 import { TokenHeader } from '@/components/TokenHeader/TokenHeader';
 import { TokenStats } from '@/components/TokenHeader/TokenStats';
 import { TokenBottomPanel } from '@/components/TokenTable';
 import Page from '@/components/ui/Page/Page';
 import { DataStreamProvider, useDataStream } from '@/contexts/DataStreamProvider';
-import { TokenChartProvider } from '@/contexts/TokenChartProvider';
 import { useTokenAddress, useTokenInfo } from '@/hooks/queries';
 import dynamic from 'next/dynamic';
 import { useEffect } from 'react';
@@ -71,15 +70,15 @@ export const TokenPageWithContext = () => {
           </div>
 
           <div className="flex w-full flex-col border-neutral-850 max-sm:order-2 lg:min-h-0">
-            <div className="shrink-0">
-              <TokenStats key={`token-stats-${poolId}`} />
-            </div>
+            {poolId && (
+              <div className="shrink-0">
+                <TokenStats key={`token-stats-${poolId}`} />
+              </div>
+            )}
 
             {/* Chart caps at 500px but shrinks on short screens so the tables keep room */}
             <div className="flex h-[300px] w-full shrink-0 flex-col lg:h-[min(500px,55vh)]">
-              <TokenChartProvider>
-                <TokenChart />
-              </TokenChartProvider>
+              <PoolChart />
             </div>
 
             {/* Mobile: one screen tall; lg+: fills the space left under the chart.
