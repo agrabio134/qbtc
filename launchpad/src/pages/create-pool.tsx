@@ -1,25 +1,26 @@
 import Head from 'next/head';
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useUnifiedWalletContext, useWallet } from '@jup-ag/wallet-adapter';
 import { toast } from 'sonner';
 import Page from '@/components/ui/Page/Page';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { Keypair } from '@solana/web3.js';
-import { post, signAndSend } from '@/lib/send';
+import { post, signAllAndSend, signAndSend } from '@/lib/send';
 import { solscan } from '@/lib/qbtc';
 
 const input =
   'w-full rounded-md border border-neutral-750 bg-black px-3 py-2.5 text-base text-foreground placeholder:text-neutral-600 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary/50';
 const label = 'mb-1.5 block text-sm text-neutral-300';
 
-type Step = 'idle' | 'token' | 'pool' | 'lock' | 'done';
+type Step = 'idle' | 'approve' | 'token' | 'pool' | 'lock' | 'done';
 const STEP_TEXT: Record<Step, string> = {
   idle: 'Launch token',
-  token: '1 of 3: creating your token…',
-  pool: '2 of 3: opening the locked pool…',
-  lock: '3 of 3: splitting the fees…',
+  approve: 'Approve once in your wallet…',
+  token: 'Creating your token…',
+  pool: 'Opening the locked pool…',
+  lock: 'Splitting the fees…',
   done: 'Launched',
 };
 type Progress = { mint: string; pool?: string; first?: Keypair; second?: Keypair; at: Step };
@@ -27,7 +28,7 @@ type Progress = { mint: string; pool?: string; first?: Keypair; second?: Keypair
 function Tracker({ step, prog }: { step: Step; prog: Progress | null }) {
   const order: Step[] = ['token', 'pool', 'lock'];
   const names = ['Mint token', 'Open locked pool', 'Split fees'];
-  const at = step === 'done' ? 3 : step !== 'idle' ? order.indexOf(step) : prog ? order.indexOf(prog.at) : -1;
+  const at = step === 'done' ? 3 : step === 'approve' ? 0 : step !== 'idle' ? order.indexOf(step) : prog ? order.indexOf(prog.at) : -1;
   if (at < 0) return null;
   return (
     <ol className="readout grid grid-cols-3 gap-2 text-xs" aria-label="Launch progress">
@@ -45,11 +46,19 @@ function Tracker({ step, prog }: { step: Step; prog: Progress | null }) {
 }
 
 export default function CreatePool() {
-  const { publicKey, signTransaction } = useWallet();
+  const { publicKey, signTransaction, signAllTransactions } = useWallet();
   const { setShowModal } = useUnifiedWalletContext();
   const wallet = useMemo(() => publicKey?.toBase58(), [publicKey]);
   const [f, setF] = useState({ name: '', symbol: '', description: '', website: '', twitter: '', telegram: '' });
   const [feeMode, setFeeMode] = useState<'creator' | 'holders'>('creator');
+  const [devBuy, setDevBuy] = useState('');
+  const [info, setInfo] = useState<{ qbtcUsd: number; launchMcapUsd: number; balance: number } | null>(null);
+  useEffect(() => {
+    fetch(`/api/launch/info${wallet ? `?wallet=${wallet}` : ''}`).then((r) => r.json()).then((j) => j.qbtcUsd && setInfo(j)).catch(() => {});
+  }, [wallet]);
+  const buy = Number(devBuy) > 0 ? Number(devBuy) : 0;
+  // The pool opens at the launch market cap, so a creator buy of B QBTC gets B / (launch cap in QBTC + B) of the supply.
+  const buyShare = info && buy ? buy / (info.launchMcapUsd / info.qbtcUsd + buy) : 0;
   const [prog, setProg] = useState<Progress | null>(null);
   const [image, setImage] = useState<string>('');
   const [step, setStep] = useState<Step>('idle');
@@ -70,26 +79,45 @@ export default function CreatePool() {
     e.preventDefault();
     if (!wallet || !signTransaction) return setShowModal(true);
     if (!image && !prog) return toast.error('Add an image for your token');
+    if (buy && info && buy > info.balance) return toast.error(`You have ${info.balance.toLocaleString()} QBTC. Lower the creator buy or get more QBTC first.`);
     let p: Progress | null = prog;
     try {
-      // Step 1: token with metadata, whole supply minted, authorities removed.
       if (!p) {
-        setStep('token');
-        const r = await post('/api/launch', { ...f, image, wallet, feeMode });
-        await signAndSend(r.tx, signTransaction);
-        p = { mint: r.mint, at: 'pool' };
-        setProg(p);
+        // Everything is built up front so the wallet asks once.
+        if (!signAllTransactions) throw new Error('Your wallet can’t approve several transactions at once. Try Phantom or Solflare.');
+        setStep('approve');
+        const first = Keypair.generate(), second = Keypair.generate();
+        const r = await post('/api/launch', { ...f, image, wallet, feeMode, devBuy: buy || undefined, firstNft: first.publicKey.toBase58(), secondNft: second.publicKey.toBase58() });
+        p = { mint: r.mint, pool: r.pool, first, second, at: 'token' };
+        const steps: Step[] = ['pool', 'lock', 'done'];
+        let sig = '';
+        try {
+          await signAllAndSend(r.txs, signAllTransactions, [[], [first], [second]], (i, s) => {
+            sig = s;
+            if (i === 0) setStep('token');
+            p = { ...p!, at: steps[i] === 'done' ? 'lock' : steps[i] };
+            if (i < 2) setStep(steps[i]);
+          });
+        } catch (err: any) {
+          // Nothing landed yet: start fresh next time. Otherwise remember where it stopped so "Finish launch" picks up.
+          if (err?.step === 0 || err?.step === undefined) p = null;
+          throw err;
+        }
+        setResult({ mint: p.mint, sig });
+        setProg(null);
+        setStep('done');
+        toast.success(`${f.symbol.toUpperCase()} is live`);
+        return;
       }
-      // Step 2: the Meteora pool against QBTC, liquidity locked forever.
+      // Recovery: the token exists but a later step didn't land. Each remaining step asks the wallet again.
       if (p.at === 'pool') {
         setStep('pool');
         const first = p.first || Keypair.generate();
-        const r = await post('/api/launch/pool', { wallet, mint: p.mint, positionNft: first.publicKey.toBase58() });
+        const r = await post('/api/launch/pool', { wallet, mint: p.mint, positionNft: first.publicKey.toBase58(), devBuy: buy || undefined });
         await signAndSend(r.tx, signTransaction, [first]);
         p = { ...p, pool: r.pool, first, at: 'lock' };
         setProg(p);
       }
-      // Step 3: split the locked position 50/50 between the creator side and the team.
       if (p.at === 'lock') {
         setStep('lock');
         const second = p.second || Keypair.generate();
@@ -103,7 +131,7 @@ export default function CreatePool() {
       }
     } catch (err) {
       setStep('idle');
-      if (p) setProg(p);
+      setProg(p);
       const m = err instanceof Error ? err.message : 'Launch failed';
       toast.error(/rejected|denied/i.test(m) ? 'You cancelled in your wallet.' : m);
     }
@@ -178,6 +206,20 @@ export default function CreatePool() {
                 <div><label htmlFor="x" className={label}>X</label><input id="x" className={input} value={f.twitter} onChange={set('twitter')} placeholder="optional" /></div>
                 <div><label htmlFor="tg" className={label}>Telegram</label><input id="tg" className={input} value={f.telegram} onChange={set('telegram')} placeholder="optional" /></div>
               </div>
+              <div>
+                <label htmlFor="devbuy" className={label}>Creator buy <span className="text-neutral-500">(optional)</span></label>
+                <div className="flex items-center rounded-md border border-neutral-750 bg-black focus-within:border-primary focus-within:ring-1 focus-within:ring-primary/50">
+                  <input id="devbuy" inputMode="decimal" className="min-w-0 flex-1 bg-transparent px-3 py-2.5 text-base outline-none placeholder:text-neutral-600" value={devBuy}
+                    onChange={(e) => setDevBuy(e.target.value.replace(/[^0-9.]/g, ''))} placeholder="0" disabled={!!prog} />
+                  <span className="pr-3 font-plex text-sm text-neutral-400">QBTC</span>
+                </div>
+                <p className="mt-1.5 text-xs text-neutral-500">
+                  {buy && info
+                    ? <>You get about <span className="text-primary">{(buyShare * 100).toFixed(2)}%</span> of the supply (~${(buy * info.qbtcUsd).toLocaleString(undefined, { maximumFractionDigits: 2 })}) at the launch price, with no launch fee.</>
+                    : 'Buy your own token in the same approval, before anyone else, at the launch price and with no launch fee.'}
+                  {info && wallet ? <> You have {info.balance.toLocaleString(undefined, { maximumFractionDigits: 2 })} QBTC.</> : null}
+                </p>
+              </div>
               <fieldset>
                 <legend className={label}>Your half of the trading fees</legend>
                 <div className="grid gap-3 sm:grid-cols-2">
@@ -200,7 +242,7 @@ export default function CreatePool() {
               <Button type="submit" size="lg" disabled={busy} className="w-full rounded-md">
                 {!wallet ? 'Connect wallet to launch' : prog && step === 'idle' ? 'Finish launch' : STEP_TEXT[step]}
               </Button>
-              <p className="text-xs text-neutral-500">You’ll approve three transactions in your wallet. You need a little SOL for network fees and the new pool’s rent.</p>
+              <p className="text-xs text-neutral-500">You approve once in your wallet. You need a little SOL for network fees and the new pool’s rent.</p>
               <p className="text-xs text-neutral-500">Name, ticker and image can’t be changed after launch.</p>
             </div>
 
@@ -227,6 +269,7 @@ export default function CreatePool() {
                 <dt className="text-neutral-400">Mint authority</dt><dd className="text-right">Revoked</dd>
                 <dt className="text-neutral-400">Bonding curve</dt><dd className="text-right">None</dd>
                 <dt className="text-neutral-400">Liquidity</dt><dd className="text-right">Locked forever</dd>
+                <dt className="text-neutral-400">Creator buy</dt><dd className="text-right">{buy ? `${(buyShare * 100).toFixed(2)}%` : 'None'}</dd>
               </dl>
             </aside>
           </form>

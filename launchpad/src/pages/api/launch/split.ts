@@ -2,7 +2,7 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 import { b64, connection, finishTx, pk } from '@/lib/server';
 import { buildSplitTx } from '@/lib/launch';
 
-// Step 3 of 3: split the locked position 50/50 and send one half to the team.
+// Recovery only: rebuilds the fee split if a launch stopped before it.
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
   try {

@@ -1,14 +1,14 @@
 import { Connection, Keypair, PublicKey, SystemProgram, Transaction } from '@solana/web3.js';
 import {
-  AuthorityType, ExtensionType, LENGTH_SIZE, TOKEN_2022_PROGRAM_ID, TYPE_SIZE,
-  createAssociatedTokenAccountIdempotentInstruction, createInitializeMetadataPointerInstruction, createInitializeMint2Instruction,
-  createMintToInstruction, createSetAuthorityInstruction, createTransferCheckedInstruction, getAssociatedTokenAddressSync, getMint, getMintLen,
+  AuthorityType, MINT_SIZE, TOKEN_2022_PROGRAM_ID, TOKEN_PROGRAM_ID,
+  createAssociatedTokenAccountIdempotentInstruction, createInitializeMint2Instruction,
+  createMintToInstruction, createSetAuthorityInstruction, createTransferCheckedInstruction, getAssociatedTokenAddressSync, getMint,
 } from '@solana/spl-token';
-import { createInitializeInstruction, createUpdateAuthorityInstruction, pack } from '@solana/spl-token-metadata';
+import { createMetadataIx } from './metaplex';
 import BN from 'bn.js';
 import {
   ActivationType, BaseFeeMode, CollectFeeMode, CpAmm, MAX_SQRT_PRICE, SPLIT_POSITION_DENOMINATOR,
-  derivePositionAddress, derivePositionNftAccount, getBaseFeeParams, getSqrtPriceFromPrice,
+  derivePositionAddress, derivePositionNftAccount, getAmountAFromLiquidityDeltaForConcentratedLiquidity, getBaseFeeParams, getNextSqrtPriceFromInput, getSqrtPriceFromPrice,
 } from '@meteora-ag/cp-amm-sdk';
 import { QUOTE_MINT } from './qbtc';
 
@@ -39,47 +39,61 @@ export async function qbtcUsd(): Promise<number> {
   return p;
 }
 
-/** Step 1: create the token with on-chain metadata, mint the whole supply to the creator, then remove every authority. */
+/** Step 1: create the token with standard Metaplex metadata (what pump.fun, wallets and screeners read),
+ *  mint the whole supply to the creator, then remove the mint authority. The metadata is created immutable. */
 export async function buildMintTx(c: Connection, mint: Keypair, creator: PublicKey, meta: { name: string; symbol: string; uri: string }) {
-  const metadata = { mint: mint.publicKey, name: meta.name, symbol: meta.symbol, uri: meta.uri, additionalMetadata: [] as [string, string][], updateAuthority: creator };
-  const mintLen = getMintLen([ExtensionType.MetadataPointer]);
-  const metaLen = TYPE_SIZE + LENGTH_SIZE + pack(metadata).length;
-  const lamports = await c.getMinimumBalanceForRentExemption(mintLen + metaLen);
-  const ata = getAssociatedTokenAddressSync(mint.publicKey, creator, false, TOKEN_2022_PROGRAM_ID);
-  const P = TOKEN_2022_PROGRAM_ID;
+  const P = TOKEN_PROGRAM_ID;
+  const lamports = await c.getMinimumBalanceForRentExemption(MINT_SIZE);
+  const ata = getAssociatedTokenAddressSync(mint.publicKey, creator, false, P);
   return new Transaction().add(
-    SystemProgram.createAccount({ fromPubkey: creator, newAccountPubkey: mint.publicKey, space: mintLen, lamports, programId: P }),
-    createInitializeMetadataPointerInstruction(mint.publicKey, null, mint.publicKey, P),
+    SystemProgram.createAccount({ fromPubkey: creator, newAccountPubkey: mint.publicKey, space: MINT_SIZE, lamports, programId: P }),
     createInitializeMint2Instruction(mint.publicKey, DECIMALS, creator, null, P),
-    createInitializeInstruction({ programId: P, metadata: mint.publicKey, updateAuthority: creator, mint: mint.publicKey, mintAuthority: creator, name: meta.name, symbol: meta.symbol, uri: meta.uri }),
-    createUpdateAuthorityInstruction({ programId: P, metadata: mint.publicKey, oldAuthority: creator, newAuthority: null }),
+    createMetadataIx({ mint: mint.publicKey, authority: creator, payer: creator, ...meta }),
     createAssociatedTokenAccountIdempotentInstruction(creator, ata, creator, mint.publicKey, P),
     createMintToInstruction(mint.publicKey, ata, creator, BigInt(SUPPLY.toString()), [], P),
     createSetAuthorityInstruction(mint.publicKey, creator, AuthorityType.MintTokens, null, [], P),
   );
 }
 
-/** Step 2: open a Meteora DAMM v2 pool holding only the new token, with all liquidity locked forever. */
-export async function buildPoolTx(c: Connection, mint: PublicKey, creator: PublicKey, positionNft: PublicKey) {
+/** Step 2: open a Meteora DAMM v2 pool holding the new token, with all liquidity locked forever.
+ *  Creator buy: instead of a swap (which would pay the 25% launch fee), the pool opens exactly where it would
+ *  sit after that buy: the creator's QBTC goes into the locked liquidity and the bought tokens stay in their wallet.
+ *  Same price as the first buyer would pay, with no fee. */
+export async function buildPoolTx(c: Connection, mint: PublicKey, creator: PublicKey, positionNft: PublicKey, devBuy = new BN(0)) {
   const amm = new CpAmm(c);
   const q = await quoteInfo(c);
   const usd = await qbtcUsd();
   const priceInQbtc = LAUNCH_MCAP_USD / usd / 1_000_000_000; // QBTC per token
-  const init = getSqrtPriceFromPrice(priceInQbtc.toPrecision(12), DECIMALS, q.decimals);
-  const liquidityDelta = amm.preparePoolCreationSingleSide({ tokenAAmount: SUPPLY, minSqrtPrice: init, maxSqrtPrice: MAX_SQRT_PRICE, initSqrtPrice: init, collectFeeMode: CollectFeeMode.OnlyB });
+  const start = getSqrtPriceFromPrice(priceInQbtc.toPrecision(12), DECIMALS, q.decimals);
+  const liquidityDelta = amm.preparePoolCreationSingleSide({ tokenAAmount: SUPPLY, minSqrtPrice: start, maxSqrtPrice: MAX_SQRT_PRICE, initSqrtPrice: start, collectFeeMode: CollectFeeMode.OnlyB });
+  const init = devBuy.gtn(0) ? getNextSqrtPriceFromInput(start, liquidityDelta, devBuy, false) : start;
+  const inPool = getAmountAFromLiquidityDeltaForConcentratedLiquidity(init, MAX_SQRT_PRICE, liquidityDelta, 0 /* round up */);
   const { tx, pool, position } = await amm.createCustomPool({
     payer: creator, creator, positionNft,
-    tokenAMint: mint, tokenBMint: q.mint, tokenAAmount: SUPPLY, tokenBAmount: new BN(0),
-    sqrtMinPrice: init, sqrtMaxPrice: MAX_SQRT_PRICE, initSqrtPrice: init, liquidityDelta,
+    tokenAMint: mint, tokenBMint: q.mint, tokenAAmount: SUPPLY, tokenBAmount: devBuy,
+    sqrtMinPrice: start, sqrtMaxPrice: MAX_SQRT_PRICE, initSqrtPrice: init, liquidityDelta,
     poolFees: {
       // Starts at 25% and falls to 1% over the first two minutes, so snipers pay the launch fee instead of buyers.
       baseFee: getBaseFeeParams({ baseFeeMode: BaseFeeMode.FeeTimeSchedulerExponential, feeTimeSchedulerParam: { startingFeeBps: 2500, endingFeeBps: 100, numberOfPeriod: 24, totalDuration: 120 } }),
       compoundingFeeBps: 0, padding: 0, dynamicFee: null,
     },
     hasAlphaVault: false, activationType: ActivationType.Timestamp, collectFeeMode: CollectFeeMode.OnlyB, activationPoint: null,
-    tokenAProgram: TOKEN_2022_PROGRAM_ID, tokenBProgram: q.program, isLockLiquidity: true,
+    tokenAProgram: TOKEN_PROGRAM_ID, tokenBProgram: q.program, isLockLiquidity: true,
   });
-  return { tx, pool, position };
+  return { tx, pool, position, creatorTokens: SUPPLY.sub(inPool), q };
+}
+
+/** Raw QBTC units for a creator buy typed in whole QBTC, checked against the creator's balance. */
+export async function devBuyAmount(c: Connection, creator: PublicKey, qbtc: unknown) {
+  const n = Number(qbtc || 0);
+  if (!(n > 0)) return new BN(0);
+  if (!Number.isFinite(n)) throw new Error('Creator buy must be a number');
+  const q = await quoteInfo(c);
+  const raw = new BN(Math.floor(n * 10 ** Math.min(q.decimals, 6)).toString()).mul(new BN(10).pow(new BN(Math.max(q.decimals - 6, 0))));
+  const ata = getAssociatedTokenAddressSync(q.mint, creator, true, q.program);
+  const bal = await c.getTokenAccountBalance(ata).then((r) => new BN(r.value.amount)).catch(() => new BN(0));
+  if (bal.lt(raw)) throw new Error(`Your wallet doesn’t have ${n.toLocaleString()} QBTC for the creator buy`);
+  return raw;
 }
 
 /** Step 3: split the locked position in half and hand one half to the team's fee wallet.

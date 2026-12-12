@@ -1,8 +1,10 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { PublicKey } from '@solana/web3.js';
-import { getTokenMetadata, TOKEN_2022_PROGRAM_ID } from '@solana/spl-token';
+import { getTokenMetadata, TOKEN_2022_PROGRAM_ID, TOKEN_PROGRAM_ID } from '@solana/spl-token';
+import { readMetaplex } from '@/lib/metaplex';
 import { connection } from '@/lib/server';
 import { stockAddresses } from '@/lib/vanity';
+import { readMetadata } from '@/lib/storage';
 
 type Tok = { mint: string; name: string; symbol: string; image: string };
 let cache: { at: number; list: Tok[] } | null = null;
@@ -16,12 +18,11 @@ export default async function handler(_: NextApiRequest, res: NextApiResponse) {
       const live: PublicKey[] = [];
       for (let i = 0; i < all.length; i += 100) {
         const infos = await c.getMultipleAccountsInfo(all.slice(i, i + 100));
-        infos.forEach((inf, n) => inf && inf.owner.equals(TOKEN_2022_PROGRAM_ID) && live.push(all[i + n]));
+        infos.forEach((inf, n) => inf && (inf.owner.equals(TOKEN_PROGRAM_ID) || inf.owner.equals(TOKEN_2022_PROGRAM_ID)) && live.push(all[i + n]));
       }
       const list = await Promise.all(live.map(async (m) => {
-        const md = await getTokenMetadata(c, m).catch(() => null);
-        let image = '';
-        if (md?.uri) image = String((await fetch(md.uri).then((r) => r.json()).catch(() => ({}))).image || '');
+        const md = (await readMetaplex(c, m).catch(() => null)) || (await getTokenMetadata(c, m).catch(() => null));
+        const image = md?.uri ? String((await readMetadata(md.uri, m.toBase58()).catch(() => ({} as any))).image || '') : '';
         return { mint: m.toBase58(), name: md?.name || 'Unnamed', symbol: md?.symbol || '', image };
       }));
       cache = { at: Date.now(), list };

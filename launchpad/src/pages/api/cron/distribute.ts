@@ -34,7 +34,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       await sendAndConfirmTransaction(c, claim, [d], { commitment: 'confirmed' });
 
       // Holders of the launched token, largest first, real wallets only.
-      const accs = await c.getParsedProgramAccounts(TOKEN_2022_PROGRAM_ID, { filters: [{ memcmp: { offset: 0, bytes: pool.tokenAMint.toBase58() } }] });
+      const tokenProgram = (await c.getAccountInfo(pool.tokenAMint))?.owner || TOKEN_2022_PROGRAM_ID;
+      const accs = await c.getParsedProgramAccounts(tokenProgram, { filters: [{ memcmp: { offset: 0, bytes: pool.tokenAMint.toBase58() } }] });
       const skip = new Set([d.publicKey.toBase58(), FEE_WALLET.toBase58()]);
       const holders = accs
         .map((a: any) => ({ owner: a.account.data.parsed?.info?.owner as string, amt: BigInt(a.account.data.parsed?.info?.tokenAmount?.amount || '0') }))
