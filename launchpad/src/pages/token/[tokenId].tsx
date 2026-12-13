@@ -63,8 +63,11 @@ export const TokenPageWithContext = () => {
 
         <div className="flex w-full flex-col gap-4 md:flex-row lg:min-h-0 lg:flex-1">
           <div className="flex flex-col gap-4 max-lg:mb-8 max-sm:w-full max-sm:order-3 lg:min-w-[400px] lg:overflow-y-auto">
-            <TokenDetails />
-            <div>
+            {/* shrink-0: in this scrolling column the details keep their full height instead of being squeezed by the swap box */}
+            <div className="shrink-0">
+              <TokenDetails />
+            </div>
+            <div className="shrink-0">
               <SwapWidget />
             </div>
           </div>

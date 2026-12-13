@@ -10,7 +10,7 @@ export const TokenDetails: React.FC = () => {
   const tokenId = useTokenAddress();
 
   return (
-    <div className="overflow-y-auto flex flex-col gap-y-4">
+    <div className="flex flex-col gap-y-4">
       <TokenMetrics key={`token-metrics-${tokenId}`} />
       {tokenId !== QBTC_MINT && <LockedPanel className="mx-2.5" />}
       {tokenId && (
