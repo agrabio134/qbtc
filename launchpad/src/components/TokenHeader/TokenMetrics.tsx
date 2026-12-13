@@ -19,7 +19,9 @@ export const TokenMetrics: React.FC<TokenMetricsProps> = memo(({ className }) =>
     <div className={cn('grid grid-cols-2 gap-2', className)}>
       <TokenMetric className={box} label="Market cap" num={mcap} prefix="$" />
       <TokenMetric className={box} label="Liquidity" num={liq} prefix="$" />
-      <TokenMetric className={box} label="Holders" num={jup?.holderCount} />
+      <TokenMetric className={box} label="Holders">
+        <span className="font-medium tabular-nums">{jup?.holderCount != null ? Math.round(jup.holderCount).toLocaleString('en-US') : '–'}</span>
+      </TokenMetric>
       <TokenMetric className={box} label="Liquidity locked">
         <span className="font-medium tabular-nums text-emerald">{chain?.lockedPct !== undefined ? `${chain.lockedPct.toFixed(0)}%` : '–'}</span>
       </TokenMetric>
